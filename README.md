@@ -191,13 +191,16 @@ The app uses a single `wishlists` table to store both gifts and travel destinati
 
 ## Deployment
 
-Deploy to Vercel:
+Live at **https://our-wishlist-20n.pages.dev** (Cloudflare Pages, static export).
 
 ```bash
-vercel deploy
+pnpm run build:static
+npx wrangler pages deploy out --project-name our-wishlist --branch main
 ```
 
-Make sure to add your Supabase credentials in Vercel's Environment Variables.
+`NEXT_PUBLIC_*` values are inlined at build time, so they must be in `.env.local`
+when you build. Full details, the security caveat, and alternative hosts:
+[`DEPLOY.md`](DEPLOY.md).
 
 ## License
 
