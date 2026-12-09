@@ -1,83 +1,88 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
 
-/* Custom styles for 4 of a Kind app */
 @custom-variant dark (&:is(.dark *));
 
-:root {
-  --background: oklch(0.97 0.01 240);
-  --foreground: oklch(0.2 0.02 240);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.02 240);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.02 240);
-  --primary: oklch(0.65 0.16 32);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.74 0.12 45);
-  --secondary-foreground: oklch(0.2 0.02 240);
-  --muted: oklch(0.92 0.01 240);
-  --muted-foreground: oklch(0.5 0.02 240);
-  --accent: oklch(0.68 0.14 340);
-  --accent-foreground: oklch(1 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.577 0.245 27.325);
-  --border: oklch(0.92 0.01 240);
-  --input: oklch(0.98 0.01 240);
-  --ring: oklch(0.65 0.16 32);
-  --chart-1: oklch(0.65 0.16 32);
-  --chart-2: oklch(0.68 0.14 340);
-  --chart-3: oklch(0.74 0.12 45);
-  --chart-4: oklch(0.58 0.10 260);
-  --chart-5: oklch(0.70 0.12 80);
-  --radius: 1rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
+/* ==========================================================================
+   4 of a Kind — "Liquid Glass" design tokens
+   Material system derived from the reference prototype: warm plum ground,
+   cream ink, per-character accent gradients, frosted glass surfaces.
+   ========================================================================== */
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
+:root {
+  /* -- Ground (the world behind the glass) -- */
+  --ground-deep: #2c1a22;
+  --ground-base: #3d202c;
+  --ground-warm: #55303a;
+  --ground-glow: #7a4351;
+
+  /* -- Ink (cream, tuned for glass legibility) -- */
+  --ink: #faf6ea;
+  --ink-strong: #fffdf8;
+  --ink-muted: #d4cdc3;
+  --ink-faint: rgba(250, 246, 234, 0.62);
+
+  /* -- Character accents -- */
+  --bunny-accent: #e88b99;
+  --fox-accent: #e87a35;
+  --golden-accent: #e5b77b;
+  --cat-accent: #b18cd9;
+  --sage-tint: #d3dec4;
+
+  /* -- Hairlines & glass -- */
+  --hairline: rgba(255, 255, 255, 0.16);
+  --hairline-strong: rgba(255, 255, 255, 0.34);
+
+  /* -- Focus -- */
+  --focus-ring: #ffd9df;
+
+  /* -- Radius scale -- */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+
+  /* -- Motion -- */
+  --dur-state: 150ms;
+  --dur-exit: 200ms;
+  --dur-enter: 320ms;
+  --dur-reveal: 650ms;
+  --ease-out-soft: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-soft: cubic-bezier(0.3, 0, 1, 1);
+  --ease-reveal: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* -- shadcn bridge tokens -- */
+  --background: #3d202c;
+  --foreground: #faf6ea;
+  --card: rgba(255, 255, 255, 0.08);
+  --card-foreground: #faf6ea;
+  --popover: #3a222c;
+  --popover-foreground: #faf6ea;
+  --primary: #e88b99;
+  --primary-foreground: #3d202c;
+  --secondary: rgba(255, 255, 255, 0.12);
+  --secondary-foreground: #faf6ea;
+  --muted: rgba(255, 255, 255, 0.1);
+  --muted-foreground: #d4cdc3;
+  --accent: rgba(255, 255, 255, 0.16);
+  --accent-foreground: #fffdf8;
+  --destructive: #e8687a;
+  --destructive-foreground: #fffdf8;
+  --border: rgba(255, 255, 255, 0.16);
+  --input: rgba(255, 255, 255, 0.1);
+  --ring: #ffd9df;
+  --radius: 1rem;
+
+  color-scheme: dark;
 }
 
 @theme inline {
-  --font-sans: var(--font-comfortaa), 'Geist', 'Geist Fallback';
-  --font-mono: 'Geist Mono', 'Geist Mono Fallback';
-  --font-handwriting: var(--font-caveat), var(--font-comfortaa), 'Geist Fallback';
+  --font-sans: var(--font-comfortaa), 'Geist', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --font-handwriting: var(--font-caveat), var(--font-comfortaa), cursive;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -97,30 +102,759 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ground: var(--ground-base);
+  --color-bunny: var(--bunny-accent);
+  --color-fox: var(--fox-accent);
+  --color-golden: var(--golden-accent);
+  --color-cat: var(--cat-accent);
+  --color-sage: var(--sage-tint);
+
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    background-color: var(--ground-deep);
+    color: var(--ink);
+    font-family: var(--font-comfortaa), system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overscroll-behavior-y: none;
   }
+
+  /* Cream-on-glass default for controls living on the ground layer */
+  button,
+  a,
+  [role='button'] {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  ::selection {
+    background: rgba(232, 139, 153, 0.4);
+    color: var(--ink-strong);
+  }
+
+  /* Thin, glass-friendly scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 9999px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.32);
+  }
+}
+
+/* ==========================================================================
+   Type scale — from the reference prototype
+   ========================================================================== */
+@layer components {
+  .t-display {
+    font-family: var(--font-caveat), cursive;
+    font-size: clamp(2.75rem, 6vw, 5.25rem);
+    line-height: 0.94;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .t-headline {
+    font-family: var(--font-caveat), cursive;
+    font-size: clamp(1.75rem, 4.5vw, 2.5rem);
+    line-height: 1.08;
+    font-weight: 700;
+  }
+
+  .t-title {
+    font-size: 1rem;
+    line-height: 1.5;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .t-body {
+    font-size: 0.875rem;
+    line-height: 1.65;
+  }
+
+  .t-label {
+    font-size: 0.6875rem;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .t-caption {
+    font-size: 0.75rem;
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+  }
+
+  /* ========================================================================
+     Liquid glass materials
+     ======================================================================== */
+
+  /* Floating controls: top bar, pills, buttons, FAB */
+  .glass {
+    background: rgba(24, 18, 22, 0.36);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.36);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      0 12px 32px rgba(0, 0, 0, 0.22);
+  }
+
+  /* Large docked panels & bottom sheets: heavier, more opaque for reading */
+  .glass-sheet {
+    background: rgba(34, 28, 32, 0.82);
+    -webkit-backdrop-filter: blur(32px) saturate(190%);
+    backdrop-filter: blur(32px) saturate(190%);
+    border-top: 1px solid rgba(255, 255, 255, 0.36);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      0 -16px 40px rgba(0, 0, 0, 0.35);
+  }
+
+  /* Nested cards inside a sheet: lightest, keeps the "layers" feeling */
+  .glass-card {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+
+  /* Inset fields — reed of the glass, not another pane */
+  .glass-field {
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  /* Selected states (tabs, chips) — accent tint inside the glass */
+  .glass-selected {
+    background: rgba(255, 255, 255, 0.9);
+    color: #3d202c;
+    box-shadow:
+      inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+      0 2px 10px rgba(0, 0, 0, 0.18);
+  }
+
+  /* ========================================================================
+     Slide wash — the gradient the glass has to refract
+     ======================================================================== */
+  .wash {
+    position: absolute;
+    inset: -4%;
+    opacity: 0;
+    transition: opacity 760ms var(--ease-out-soft);
+    will-change: opacity;
+  }
+
+  .wash.is-live {
+    opacity: 1;
+  }
+
+  /* Only the very edges darken, so the middle of the wash stays bright. */
+  .wash::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(130% 96% at 50% 42%, transparent 46%, rgba(38, 18, 28, 0.34) 100%);
+  }
+
+  /* ========================================================================
+     Polaroid — a real two-sided card on a perspective stage
+     ======================================================================== */
+  .polaroid-stage {
+    position: relative;
+    perspective: 1500px;
+    perspective-origin: 50% 46%;
+    touch-action: pan-y;
+  }
+
+  /* Enter / leave of the whole card while the deck changes slides */
+  .slide-actor {
+    transform-style: preserve-3d;
+  }
+
+  .slide-actor.is-entering {
+    animation: polaroid-enter 720ms var(--ease-reveal) both;
+  }
+
+  .slide-actor.is-leaving {
+    animation: polaroid-leave 420ms var(--ease-in-soft) both;
+    pointer-events: none;
+  }
+
+  /* Idle drift: alive even when nobody is touching it */
+  .polaroid-bob {
+    transform-style: preserve-3d;
+    animation: polaroid-bob 8.5s ease-in-out infinite;
+  }
+
+  /* Pointer / device-tilt parallax, driven by two CSS variables */
+  .polaroid-tilt {
+    transform-style: preserve-3d;
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition: transform 620ms var(--ease-out-soft);
+  }
+
+  .polaroid-inner {
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateY(0deg);
+    /* A touch of overshoot makes the paper feel like it has weight */
+    transition: transform 780ms cubic-bezier(0.34, 1.16, 0.3, 1);
+    will-change: transform;
+  }
+
+  .polaroid-inner.is-flipped {
+    transform: rotateY(180deg);
+  }
+
+  .polaroid-face {
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+  }
+
+  .polaroid-back {
+    position: absolute;
+    inset: 0;
+    transform: rotateY(180deg);
+  }
+
+  /* The paper stack: four slices make the card readable as thick stock
+     the moment it rotates away from the camera. */
+  .polaroid-stack {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    pointer-events: none;
+  }
+
+  .polaroid-sheet {
+    position: absolute;
+    inset: 0;
+    border-radius: 3.2% / 2.4%;
+    background: linear-gradient(180deg, #f6f0e4 0%, #e2dacd 100%);
+  }
+
+  .polaroid-paper {
+    position: relative;
+    background: #fbf7ee;
+    box-shadow:
+      0 1px 1px rgba(0, 0, 0, 0.12),
+      0 20px 44px -14px rgba(0, 0, 0, 0.58),
+      0 48px 90px -44px rgba(0, 0, 0, 0.62);
+    transition: box-shadow 700ms var(--ease-out-soft);
+  }
+
+  /* Contact shadow on the floor of the stage */
+  .polaroid-shadow {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    bottom: -5%;
+    height: 9%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(44, 18, 30, 0.52), rgba(44, 18, 30, 0));
+    filter: blur(16px);
+    transition:
+      opacity 700ms var(--ease-out-soft),
+      transform 700ms var(--ease-out-soft),
+      filter 700ms var(--ease-out-soft);
+    pointer-events: none;
+  }
+
+  /* Mid-flip the card hops off the table and the shadow tightens */
+  .polaroid-stage.is-lifting {
+    animation: polaroid-lift 780ms var(--ease-out-soft) both;
+  }
+
+  .polaroid-stage.is-lifting .polaroid-paper {
+    box-shadow:
+      0 1px 1px rgba(0, 0, 0, 0.12),
+      0 34px 64px -16px rgba(0, 0, 0, 0.6),
+      0 70px 120px -50px rgba(0, 0, 0, 0.66);
+  }
+
+  .polaroid-stage.is-lifting .polaroid-shadow {
+    opacity: 0.6;
+    filter: blur(24px);
+    transform: scaleX(0.84) translateY(6px);
+  }
+
+  /* ========================================================================
+     Chrome tint — the accent bleeding through a pane, never glass on glass
+     ======================================================================== */
+  .chrome-tint {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .chrome-tint::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--accent);
+    opacity: 0.16;
+    transition: background-color 760ms var(--ease-out-soft);
+    pointer-events: none;
+  }
+
+  /* ========================================================================
+     Micro-interactions
+     ======================================================================== */
+  .press {
+    transition:
+      transform 160ms var(--ease-out-soft),
+      background-color 160ms var(--ease-out-soft),
+      border-color 160ms var(--ease-out-soft),
+      color 160ms var(--ease-out-soft);
+  }
+
+  .press:active {
+    transform: scale(0.955);
+  }
+
+  /* Tall glass capsules squash a little more than they shrink */
+  .press-tall:active {
+    transform: scaleX(0.97) scaleY(0.93);
+  }
+
+  /* Thin rule between the two numbers of the slide counter */
+  .counter-rule {
+    height: 1px;
+    width: 18px;
+    background: currentColor;
+    opacity: 0.42;
+  }
+
+  /* The little dot that slides down the scroll capsule */
+  .scroll-dot {
+    animation: scroll-dot 2.4s var(--ease-out-soft) infinite;
+  }
+
+  /* Opting out of the ambient float from the equaliser button */
+  .motion-calm .polaroid-bob,
+  .motion-calm .scroll-dot,
+  .motion-calm .aura-layer {
+    animation: none !important;
+  }
+
+  .motion-calm .polaroid-tilt {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  /* ========================================================================
+     Accent cursor (desktop, fine pointers only)
+     ======================================================================== */
+  .cursor-ring {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 80;
+    width: 26px;
+    height: 26px;
+    margin: -13px 0 0 -13px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(255, 253, 248, 0.78);
+    background: transparent;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(var(--cx, -100px), var(--cy, -100px), 0);
+    transition:
+      opacity 220ms linear,
+      width 220ms var(--ease-out-soft),
+      height 220ms var(--ease-out-soft),
+      margin 220ms var(--ease-out-soft),
+      background-color 260ms var(--ease-out-soft),
+      border-color 260ms var(--ease-out-soft);
+  }
+
+  .cursor-ring.is-on {
+    opacity: 1;
+  }
+
+  .cursor-ring.is-hot {
+    width: 34px;
+    height: 34px;
+    margin: -17px 0 0 -17px;
+    border-color: transparent;
+    background: var(--accent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    /* The ring becomes the cursor over the immersive deck; native cursors come
+       back inside the wishlist sheets, which are portalled outside the deck. */
+    .deck-root,
+    .deck-root * {
+      cursor: none;
+    }
+  }
+
+  /* ========================================================================
+     Motion
+     ======================================================================== */
+  .animate-rise {
+    animation: rise var(--dur-enter) var(--ease-out-soft) both;
+  }
+
+  .animate-reveal {
+    animation: reveal var(--dur-reveal) var(--ease-reveal) both;
+  }
+
+  .animate-fade {
+    animation: fade var(--dur-enter) var(--ease-out-soft) both;
+  }
+
+  .animate-fade-out {
+    animation: fade-out var(--dur-exit) var(--ease-in-soft) both;
+  }
+
+  .animate-grow {
+    animation: polaroid-grow 560ms var(--ease-reveal) both;
+  }
+
+  .animate-float {
+    animation: idle-float 5s ease-in-out infinite;
+  }
+
+  .animate-sheet-in {
+    animation: sheet-in var(--dur-enter) var(--ease-out-soft) both;
+  }
+
+  /* The list is re-keyed on every tab / filter change, so this replays each
+     time: a short lift-and-settle that reads as the content changing places
+     rather than blinking out. */
+  .swap-in {
+    animation: swap-in 340ms var(--ease-reveal) both;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes polaroid-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.42) translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes polaroid-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.42) translateY(30px);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes polaroid-leave {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.42) translateY(-26px);
+  }
+}
+
+@keyframes polaroid-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotateZ(-0.8deg);
+  }
+  50% {
+    transform: translateY(-9px) rotateZ(0.8deg);
+  }
+}
+
+@keyframes polaroid-lift {
+  0% {
+    transform: translateY(0);
+  }
+  38% {
+    transform: translateY(-14px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes idle-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(1deg);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes aura-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(4%, -3%, 0) scale(1.08);
+  }
+  66% {
+    transform: translate3d(-3%, 3%, 0) scale(0.96);
+  }
+}
+
+@keyframes scroll-dot {
+  0% {
+    transform: translateY(0);
+    opacity: 0.25;
+  }
+  35% {
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(14px);
+    opacity: 0.15;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 0.25;
+  }
+}
+
+/* ==========================================================================
+   Accessibility fallbacks
+   ========================================================================== */
+
+/* Reduce motion: keep the interface calm */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-float,
+  .aura-layer,
+  .polaroid-bob,
+  .polaroid-stage.is-lifting,
+  .slide-actor.is-entering,
+  .slide-actor.is-leaving {
+    animation: none !important;
+  }
+
+  /* Entrances settle straight into their finished state. Squashing the
+     duration alone can leave an element parked on its first keyframe — and
+     the first keyframe of these is opacity 0, which would hide the content. */
+  .animate-rise,
+  .animate-reveal,
+  .animate-fade,
+  .animate-sheet-in,
+  .swap-in {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  /* The card still flips, it just does not swing on the way there. */
+  .polaroid-inner {
+    transition-duration: 200ms !important;
+  }
+}
+
+/* Reduce transparency: swap glass for opaque, high-contrast surfaces */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass {
+    background: rgba(20, 14, 18, 0.97);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+
+  .glass-sheet {
+    background: #241a20;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-top-color: rgba(255, 255, 255, 0.5);
+  }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.16);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .glass-field {
+    background: #1d1418;
+  }
+
+  /* Glass chrome sits straight on the wash: keep its rim visible. */
+  .chrome-tint::after {
+    opacity: 0;
+  }
+}
+
+/* Windows High Contrast / forced colours cannot paint a blurred backdrop:
+   drop the blur and let the system palette own every colour. */
+@media (forced-colors: active) {
+  .glass,
+  .glass-sheet,
+  .glass-card,
+  .glass-field {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: Canvas;
+    border-color: CanvasText;
+  }
+
+  .glass-selected {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  /* A custom cursor ring cannot be themed by the system, and losing the native
+     pointer in high contrast is a real hazard. */
+  .cursor-ring {
+    display: none;
+  }
+
+  .deck-root,
+  .deck-root * {
+    cursor: auto;
+  }
+
+  .polaroid-shadow {
+    display: none;
+  }
+}
+
+/* Utility: bottom safe area for iOS home indicator */
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+
+.px-safe {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
 }

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img">
+  <defs>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F8CBA8"/>
+      <stop offset="1" stop-color="#E88B6B"/>
+    </linearGradient>
+  <filter id="rough" x="-12%" y="-12%" width="124%" height="124%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.014" numOctaves="2" seed="11" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="grain">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#s)"/>
+  <g filter="url(#rough)" stroke="#3F3836" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="620" cy="150" r="54" fill="#FFE7B8" opacity="0.9"/>
+  <path d="M0 320 h800 v280 H0 Z" fill="#6E8C8A" stroke="none"/>
+  <path d="M0 336 h800" stroke="none"/>
+  <path d="M60 336 v-96 h70 v96 Z" fill="#D9A46B"/>
+  <path d="M150 336 v-124 h84 v124 Z" fill="#C98A5B"/>
+  <path d="M254 336 v-84 h60 v84 Z" fill="#E0B27C"/>
+  <path d="M80 270 h30 v34 H80 Z" fill="#FFE0A3" stroke="none"/>
+  <path d="M172 250 h40 v40 h-40 Z" fill="#FFE0A3" stroke="none"/>
+  <path d="M266 280 h28 v30 h-28 Z" fill="#FFE0A3" stroke="none"/>
+  <path d="M330 250 q60 -30 120 0" fill="none" stroke-width="5"/>
+  <g fill="#E8664B" stroke="none">
+    <ellipse cx="366" cy="268" rx="14" ry="18"/><ellipse cx="404" cy="262" rx="14" ry="18"/>
+    <ellipse cx="442" cy="270" rx="14" ry="18"/>
+  </g>
+  <path d="M366 250 v-22 M404 244 v-22 M442 252 v-22" stroke-width="3"/>
+  <g fill="#FFD9A0" stroke="none" opacity="0.85">
+    <circle cx="366" cy="272" r="9"/><circle cx="404" cy="266" r="9"/><circle cx="442" cy="274" r="9"/>
+  </g>
+  <path d="M470 400 q120 -18 240 4 q-60 40 -120 34 q-70 -8 -120 -38 Z" fill="#C9773F"/>
+  <path d="M470 400 l240 4" stroke-width="4"/>
+  <path d="M300 470 q100 -16 200 0" fill="none" stroke-width="3" opacity="0.5"/>
+  <path d="M120 500 q80 -12 160 0" fill="none" stroke-width="3" opacity="0.5"/>
+  </g>
+  <rect width="800" height="600" filter="url(#grain)" opacity="0.05"/>
+</svg>

@@ -1,493 +1,721 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { createClient } from '@/lib/supabase/client'
-import { X, Plus, ExternalLink, Trash2, ChevronDown, ChevronUp, ArrowLeft } from 'lucide-react'
+import Image from 'next/image'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from 'react'
+import { ArrowRight, Compass, Gift, Heart, Sparkles } from 'lucide-react'
 
-type WishlistItem = {
-  id: string
-  user_id: string
-  category: string
-  item_name: string
-  link?: string
-  image_url?: string
-  priority?: string
-  note?: string
-  status?: string
-  date_to_go?: string
-  estimated_budget?: string
-  activity_tags?: string
-  locations?: { name: string; image_url?: string }[]
+import { Polaroid3D } from '@/components/liquid/polaroid-3d'
+import { PanelBody } from '@/components/liquid/panel-body'
+import { GlassSheet } from '@/components/liquid/glass-sheet'
+import { GlassDialog } from '@/components/liquid/glass-dialog'
+import {
+  characters,
+  charactersById,
+  type Character,
+  type CharacterId,
+} from '@/lib/characters'
+import { useCompact } from '@/lib/use-compact'
+import { useFriendCounts } from '@/lib/use-friend-counts'
+import { useWishlist } from '@/lib/use-wishlist'
+import { canEditList } from '@/lib/viewer'
+import type { ListTab, PanelTarget } from '@/lib/wishlist'
+import { cn } from '@/lib/utils'
+
+const TOTAL = characters.length
+const LEAVE_MS = 470
+const TURN_LOCK_MS = 620
+
+type SlideMode = 'still' | 'leave'
+
+/* -------------------------------------------------------------------------- */
+/*  One slide: name, line, polaroid, caption, gift button                     */
+/* -------------------------------------------------------------------------- */
+
+type SlideLayerProps = {
+  character: Character
+  index: number
+  mode: SlideMode
+  flipped: boolean
+  onFlip: () => void
+  onOpenList: (opener: HTMLElement) => void
 }
 
-type ModalType = 'bunny' | 'fox' | 'cat' | 'golden' | 'travels' | null
-
-export default function Home() {
-  const [activeModal, setActiveModal] = useState<ModalType>(null)
-  const [items, setItems] = useState<WishlistItem[]>([])
-  const [loading, setLoading] = useState(false)
-  const [showAddForm, setShowAddForm] = useState(false)
-  const [expandedNote, setExpandedNote] = useState<string | null>(null)
-  const [hoveredChar, setHoveredChar] = useState<string | null>(null)
-
-  const supabase = createClient()
-
-  const characters = [
-    { id: 'bunny', name: 'Bunny', image: 'https://grp-wishlist.s3.ap-southeast-2.amazonaws.com/Bunny.png', top: '22%', left: '22%' },
-    { id: 'fox', name: 'Fox', image: 'https://grp-wishlist.s3.ap-southeast-2.amazonaws.com/Fox.png', top: '22%', left: '78%' },
-    { id: 'cat', name: 'Cat', image: 'https://grp-wishlist.s3.ap-southeast-2.amazonaws.com/Cat.png', top: '72%', left: '25%' },
-    { id: 'golden', name: 'Golden', image: 'https://grp-wishlist.s3.ap-southeast-2.amazonaws.com/Golden.png', top: '72%', left: '75%' },
-  ]
-
-  useEffect(() => {
-    if (activeModal) {
-      fetchItems()
-    }
-  }, [activeModal])
-
-  async function fetchItems() {
-    setLoading(true)
-    try {
-      let query = supabase.from('wishlists').select('*')
-
-      if (activeModal === 'travels') {
-        query = query.eq('category', 'location')
-      } else if (activeModal) {
-        query = query.eq('user_id', activeModal).eq('category', 'gift')
-      }
-
-      const { data, error } = await query.order('created_at', { ascending: false })
-      if (error) throw error
-      setItems(data || [])
-    } catch (error) {
-      console.error('Error fetching items:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  async function addItem(formData: FormData) {
-    const isTravel = activeModal === 'travels'
-
-    const newItem = {
-      user_id: isTravel ? 'shared' : activeModal,
-      category: isTravel ? 'location' : 'gift',
-      item_name: formData.get('item_name') as string,
-      link: formData.get('link') as string || null,
-      image_url: formData.get('image_url') as string || null,
-      priority: isTravel ? null : formData.get('priority') as string,
-      note: formData.get('note') as string || null,
-      status: isTravel ? (formData.get('status') as string || 'dreaming') : null,
-      date_to_go: isTravel ? (formData.get('date_to_go') as string || null) : null,
-      estimated_budget: isTravel ? (formData.get('estimated_budget') as string || null) : null,
-      activity_tags: isTravel ? (formData.get('activity_tags') as string || null) : null,
-    }
-
-    try {
-      const { error } = await supabase.from('wishlists').insert(newItem)
-      if (error) throw error
-      setShowAddForm(false)
-      fetchItems()
-    } catch (error) {
-      console.error('Error adding item:', error)
-    }
-  }
-
-  async function deleteItem(id: string) {
-    try {
-      const { error } = await supabase.from('wishlists').delete().eq('id', id)
-      if (error) throw error
-      fetchItems()
-    } catch (error) {
-      console.error('Error deleting item:', error)
-    }
-  }
-
-  function closeModal() {
-    setActiveModal(null)
-    setShowAddForm(false)
-    setItems([])
-  }
-
-  const isTravel = activeModal === 'travels'
-  const modalTitle = isTravel ? 'Travel Plans' : activeModal ? `${activeModal.charAt(0).toUpperCase() + activeModal.slice(1)}'s Wishlist` : ''
+function SlideLayer({
+  character,
+  index,
+  mode,
+  flipped,
+  onFlip,
+  onOpenList,
+}: SlideLayerProps) {
+  const leaving = mode === 'leave'
 
   return (
-    <div className="min-h-screen w-full relative overflow-hidden select-none">
-      {/* Background */}
-      <div
-        className="fixed inset-0 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://grp-wishlist.s3.ap-southeast-2.amazonaws.com/Background.png')" }}
-      />
-
-      {/* Main Content */}
-      <div className="relative z-10 min-h-screen flex flex-col">
-        {/* Header */}
-        <header className="flex items-center justify-center p-6">
-          <h1 className="text-4xl md:text-5xl tracking-wide" style={{ color: '#5a4a3a', fontFamily: 'var(--font-darumadrop)' }}>
-            4 OF A KIND
+    <div className="absolute inset-0" aria-hidden={leaving ? 'true' : undefined}>
+      {!leaving && (
+        <div className="animate-fade absolute top-[11%] left-[7%] w-[74%] lg:top-[23%] lg:w-[24vw] lg:max-w-[330px]">
+          <h1 className="font-handwriting text-[9vw] leading-[0.9] text-[color:var(--ink)] lg:text-[clamp(2.5rem,4.4vw,4rem)]">
+            {character.name}
           </h1>
-        </header>
-
-        {/* Characters Canvas */}
-        <div className="relative flex-grow">
-          {/* Central Car */}
-          <div
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 cursor-pointer"
-            onMouseEnter={() => setHoveredChar('car')}
-            onMouseLeave={() => setHoveredChar(null)}
-            onClick={() => setActiveModal('travels')}
-          >
-            {hoveredChar === 'car' && (
-              <div className="absolute -top-10 left-1/2 -translate-x-1/2 flex flex-col items-center animate-fade-in">
-                <span className="text-xl font-bold whitespace-nowrap" style={{ color: '#5a4a3a', fontFamily: 'var(--font-darumadrop)' }}>
-                  Travel Plans
-                </span>
-              </div>
-            )}
-            <img
-              src="https://grp-wishlist.s3.ap-southeast-2.amazonaws.com/Car.png"
-              alt="Travel Plans"
-              className="char-size"
-            />
-          </div>
-
-          {/* Characters */}
-          {characters.map((char) => (
-            <div
-              key={char.id}
-              className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer"
-              style={{ top: char.top, left: char.left }}
-              onMouseEnter={() => setHoveredChar(char.id)}
-              onMouseLeave={() => setHoveredChar(null)}
-              onClick={() => setActiveModal(char.id as ModalType)}
-            >
-              {hoveredChar === char.id && (
-                <div className="absolute -top-10 left-1/2 -translate-x-1/2 flex flex-col items-center animate-fade-in">
-                  <span className="text-xl font-bold whitespace-nowrap" style={{ color: '#5a4a3a', fontFamily: 'var(--font-darumadrop)' }}>
-                    {char.name}
-                  </span>
-                </div>
-              )}
-              <img
-                src={char.image}
-                alt={char.name}
-                className="char-size"
-              />
-            </div>
-          ))}
+          <p className="mt-2.5 max-w-[60vw] text-[12.5px] leading-[1.55] text-[color:var(--ink-muted)] lg:mt-3.5 lg:max-w-[30ch] lg:text-[13px]">
+            {character.body}
+          </p>
         </div>
-      </div>
+      )}
 
-      {/* Modal Overlay */}
-      {activeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 animate-fade-in">
-          <div
-            className="relative w-full max-w-2xl max-h-[85vh] rounded-3xl overflow-hidden"
-            style={{ backgroundColor: '#f5f0e8' }}
-          >
-            {/* Modal Header */}
-            <div className="sticky top-0 z-10 flex items-center justify-between p-4 border-b" style={{ backgroundColor: '#f5f0e8', borderColor: '#d4c9b8' }}>
-              <button
-                onClick={closeModal}
-                className="flex items-center gap-2 px-3 py-2 rounded-xl transition-colors hover:bg-white/50"
-                style={{ color: '#5a4a3a', fontFamily: 'var(--font-darumadrop)' }}
-              >
-                <ArrowLeft size={20} />
-                Back
-              </button>
-              <h2 className="text-2xl" style={{ color: '#5a4a3a', fontFamily: 'var(--font-darumadrop)' }}>
-                {modalTitle}
-              </h2>
-              <button
-                onClick={() => setShowAddForm(true)}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-white transition-colors"
-                style={{ backgroundColor: '#7c9a6e', fontFamily: 'var(--font-darumadrop)' }}
-              >
-                <Plus size={18} />
-                Add
-              </button>
-            </div>
-
-            {/* Modal Content */}
-            <div className="p-4 overflow-y-auto" style={{ maxHeight: 'calc(85vh - 80px)' }}>
-              {loading ? (
-                <div className="flex items-center justify-center py-12">
-                  <div className="w-8 h-8 border-4 border-t-transparent rounded-full animate-spin" style={{ borderColor: '#7c9a6e', borderTopColor: 'transparent' }} />
-                </div>
-              ) : items.length === 0 ? (
-                <div className="text-center py-12" style={{ color: '#8a7a6a', fontFamily: 'var(--font-darumadrop)' }}>
-                  <p className="text-xl mb-2">Nothing here yet!</p>
-                  <p className="text-sm">Click "Add" to add your first {isTravel ? 'destination' : 'wish'}.</p>
-                </div>
-              ) : (
-                <div className="grid gap-4">
-                  {items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-2xl p-4"
-                      style={{ backgroundColor: '#fff' }}
-                    >
-                      <div className="flex gap-4">
-                        {item.image_url && (
-                          <img
-                            src={item.image_url}
-                            alt={item.item_name}
-                            className="w-24 h-24 object-cover rounded-xl flex-shrink-0"
-                          />
-                        )}
-                        <div className="flex-grow min-w-0">
-                          <div className="flex items-start justify-between gap-2">
-                            <h3 className="text-lg font-bold truncate" style={{ color: '#5a4a3a', fontFamily: 'var(--font-darumadrop)' }}>
-                              {item.item_name}
-                            </h3>
-                            <button
-                              onClick={() => deleteItem(item.id)}
-                              className="p-1 rounded-lg text-red-400 hover:bg-red-50 transition-colors flex-shrink-0"
-                            >
-                              <Trash2 size={18} />
-                            </button>
-                          </div>
-
-                          {/* Priority/Status Badge */}
-                          {(item.priority || item.status) && (
-                            <span
-                              className="inline-block px-3 py-1 rounded-full text-xs mt-2"
-                              style={{
-                                backgroundColor: item.priority === 'high' || item.status === 'booked' ? '#e8a87c' :
-                                  item.priority === 'medium' || item.status === 'visited' ? '#7c9a6e' : '#a8c5b5',
-                                color: '#fff',
-                                fontFamily: 'var(--font-darumadrop)'
-                              }}
-                            >
-                              {item.priority || item.status}
-                            </span>
-                          )}
-
-                          {/* Travel specific info */}
-                          {isTravel && (
-                            <div className="mt-2 text-sm" style={{ color: '#8a7a6a' }}>
-                              {item.date_to_go && <p>Date: {new Date(item.date_to_go).toLocaleDateString()}</p>}
-                              {item.estimated_budget && <p>Budget: {item.estimated_budget}</p>}
-                              {item.activity_tags && <p>Activities: {item.activity_tags}</p>}
-                            </div>
-                          )}
-
-                          {/* Note expandable */}
-                          {item.note && (
-                            <div className="mt-2">
-                              <button
-                                onClick={() => setExpandedNote(expandedNote === item.id ? null : item.id)}
-                                className="flex items-center gap-1 text-sm"
-                                style={{ color: '#7c9a6e', fontFamily: 'var(--font-darumadrop)' }}
-                              >
-                                {expandedNote === item.id ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                                {isTravel ? 'Notes' : 'Why I want this'}
-                              </button>
-                              {expandedNote === item.id && (
-                                <p className="mt-2 text-sm p-3 rounded-xl" style={{ backgroundColor: '#f5f0e8', color: '#5a4a3a' }}>
-                                  {item.note}
-                                </p>
-                              )}
-                            </div>
-                          )}
-
-                          {/* Link button */}
-                          {item.link && (
-
-                            href = { item.link }
-                              target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 mt-3 px-4 py-2 rounded-xl text-white text-sm transition-opacity hover:opacity-80"
-                          style={{ backgroundColor: '#7c9a6e', fontFamily: 'var(--font-darumadrop)' }}
-                            >
-                          <ExternalLink size={14} />
-                          View Link
-                        </a>
-                          )}
-                      </div>
-                    </div>
-                    </div>
-              ))}
-            </div>
-              )}
-          </div>
-        </div>
-        </div>
-  )
-}
-
-{/* Add Item Form Modal */ }
-{
-  showAddForm && (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 animate-fade-in">
-      <div
-        className="relative w-full max-w-md rounded-3xl p-6"
-        style={{ backgroundColor: '#f5f0e8' }}
-      >
-        <button
-          onClick={() => setShowAddForm(false)}
-          className="absolute top-4 right-4 p-2 rounded-full hover:bg-white/50 transition-colors"
-          style={{ color: '#5a4a3a' }}
-        >
-          <X size={20} />
-        </button>
-
-        <h3 className="text-2xl mb-6" style={{ color: '#5a4a3a', fontFamily: 'var(--font-darumadrop)' }}>
-          Add {isTravel ? 'Destination' : 'Wish'}
-        </h3>
-
-        <form action={addItem} className="space-y-4">
-          <div>
-            <label className="block text-sm mb-1" style={{ color: '#5a4a3a', fontFamily: 'var(--font-darumadrop)' }}>
-              {isTravel ? 'Place Name' : 'Item Name'} *
-            </label>
-            <input
-              name="item_name"
-              required
-              className="w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:border-[#7c9a6e] transition-colors"
-              style={{ borderColor: '#d4c9b8', backgroundColor: '#fff' }}
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm mb-1" style={{ color: '#5a4a3a', fontFamily: 'var(--font-darumadrop)' }}>
-              Image URL
-            </label>
-            <input
-              name="image_url"
-              type="url"
-              className="w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:border-[#7c9a6e] transition-colors"
-              style={{ borderColor: '#d4c9b8', backgroundColor: '#fff' }}
-              placeholder="https://..."
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm mb-1" style={{ color: '#5a4a3a', fontFamily: 'var(--font-darumadrop)' }}>
-              Link
-            </label>
-            <input
-              name="link"
-              type="url"
-              className="w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:border-[#7c9a6e] transition-colors"
-              style={{ borderColor: '#d4c9b8', backgroundColor: '#fff' }}
-              placeholder="https://..."
-            />
-          </div>
-
-          {isTravel ? (
-            <>
-              <div>
-                <label className="block text-sm mb-1" style={{ color: '#5a4a3a', fontFamily: 'var(--font-darumadrop)' }}>
-                  Status
-                </label>
-                <select
-                  name="status"
-                  className="w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:border-[#7c9a6e] transition-colors"
-                  style={{ borderColor: '#d4c9b8', backgroundColor: '#fff' }}
-                >
-                  <option value="dreaming">Dreaming</option>
-                  <option value="booked">Booked</option>
-                  <option value="visited">Visited</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm mb-1" style={{ color: '#5a4a3a', fontFamily: 'var(--font-darumadrop)' }}>
-                  Date to Go
-                </label>
-                <input
-                  name="date_to_go"
-                  type="date"
-                  className="w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:border-[#7c9a6e] transition-colors"
-                  style={{ borderColor: '#d4c9b8', backgroundColor: '#fff' }}
-                />
-              </div>
-              <div>
-                <label className="block text-sm mb-1" style={{ color: '#5a4a3a', fontFamily: 'var(--font-darumadrop)' }}>
-                  Estimated Budget
-                </label>
-                <input
-                  name="estimated_budget"
-                  className="w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:border-[#7c9a6e] transition-colors"
-                  style={{ borderColor: '#d4c9b8', backgroundColor: '#fff' }}
-                  placeholder="e.g. $500-1000"
-                />
-              </div>
-              <div>
-                <label className="block text-sm mb-1" style={{ color: '#5a4a3a', fontFamily: 'var(--font-darumadrop)' }}>
-                  Activities
-                </label>
-                <input
-                  name="activity_tags"
-                  className="w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:border-[#7c9a6e] transition-colors"
-                  style={{ borderColor: '#d4c9b8', backgroundColor: '#fff' }}
-                  placeholder="Foodie, Nature, Adventure..."
-                />
-              </div>
-            </>
-          ) : (
-            <div>
-              <label className="block text-sm mb-1" style={{ color: '#5a4a3a', fontFamily: 'var(--font-darumadrop)' }}>
-                Priority
-              </label>
-              <select
-                name="priority"
-                className="w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:border-[#7c9a6e] transition-colors"
-                style={{ borderColor: '#d4c9b8', backgroundColor: '#fff' }}
-              >
-                <option value="high">High Priority</option>
-                <option value="medium">Medium</option>
-                <option value="someday">Someday</option>
-              </select>
-            </div>
+      {/* the centrepiece */}
+      <div className="absolute top-1/2 left-1/2 w-[62vw] max-w-[356px] -translate-x-1/2 -translate-y-1/2 lg:w-[29vw] lg:max-w-[424px]">
+        <div
+          className={cn(
+            'relative',
+            leaving ? 'slide-actor is-leaving' : 'slide-actor is-entering',
           )}
+        >
+          <Polaroid3D
+            character={character}
+            flipped={flipped}
+            onFlip={onFlip}
+            priority={index === 0}
+          />
 
-          <div>
-            <label className="block text-sm mb-1" style={{ color: '#5a4a3a', fontFamily: 'var(--font-darumadrop)' }}>
-              {isTravel ? 'Notes' : 'Why I want this'}
-            </label>
-            <textarea
-              name="note"
-              rows={3}
-              className="w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:border-[#7c9a6e] transition-colors resize-none"
-              style={{ borderColor: '#d4c9b8', backgroundColor: '#fff' }}
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="w-full py-3 rounded-xl text-white text-lg transition-opacity hover:opacity-90"
-            style={{ backgroundColor: '#7c9a6e', fontFamily: 'var(--font-darumadrop)' }}
-          >
-            Add {isTravel ? 'Destination' : 'to Wishlist'}
-          </button>
-        </form>
+          {!leaving && (
+            <button
+              type="button"
+              onClick={(event) => onOpenList(event.currentTarget)}
+              aria-label={`Open ${character.name}\u2019s wishlist`}
+              className="press pointer-events-auto absolute right-[2%] bottom-[2%] grid size-[15vw] max-h-[122px] max-w-[122px] translate-x-[32%] translate-y-[32%] place-items-center rounded-full border border-white/45 text-[#3a2029] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_14px_34px_-10px_rgba(24,10,18,0.55)] backdrop-blur-xl backdrop-saturate-150 lg:size-[5vw] lg:max-h-[76px] lg:max-w-[76px]"
+              style={{
+                background: `color-mix(in srgb, ${character.accent} 66%, rgba(255,255,255,0.2))`,
+              }}
+            >
+              <Gift className="size-[40%]" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
+
+      {!leaving && (
+        <div className="animate-fade absolute right-[7%] bottom-[15%] flex items-center gap-3 lg:top-[41%] lg:right-[7%] lg:bottom-auto lg:gap-4">
+          <div className="text-right">
+            <span className="sr-only">
+              Slide {index + 1} of {TOTAL}: {character.name}
+            </span>
+            <p
+              aria-hidden="true"
+              className="max-w-[52vw] font-handwriting text-[15px] leading-[1.25] text-[color:var(--ink-muted)] lg:max-w-[15ch] lg:text-[17px]"
+            >
+              {character.caption.map((line, i) => (
+                <span key={i} className="block">
+                  {line}
+                </span>
+              ))}
+            </p>
+          </div>
+          <span
+            aria-hidden="true"
+            className="glass chrome-tint flex shrink-0 flex-col items-center gap-1 rounded-full px-2 py-2.5 text-[color:var(--ink)]"
+          >
+            <span className="text-[11px] leading-none font-bold tabular-nums">
+              {index + 1}
+            </span>
+            <span className="counter-rule" />
+            <span className="text-[9px] leading-none tabular-nums opacity-55">
+              {TOTAL}
+            </span>
+          </span>
+        </div>
+      )}
     </div>
   )
 }
 
-<style jsx>{`
-        @keyframes fade-in {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        .animate-fade-in {
-          animation: fade-in 0.2s ease-out;
-        }
-        /* Landscape: 12vw, Portrait: 12vh */
-        .char-size {
-          width: 12vw;
-          height: auto;
-        }
-        @media (orientation: portrait) {
-          .char-size {
-            width: auto;
-            height: 12vh;
-          }
-        }
-      `}</style>
-    </div >
+/* -------------------------------------------------------------------------- */
+/*  Fixed glass chrome — identical on every slide                             */
+/* -------------------------------------------------------------------------- */
+
+type ChromeProps = {
+  calm: boolean
+  onCalm: () => void
+  onMenu: () => void
+  onFriends: () => void
+  onNext: () => void
+  onGifts: (opener: HTMLElement) => void
+  onTravels: (opener: HTMLElement) => void
+  menuRef: RefObject<HTMLButtonElement | null>
+}
+
+function Chrome({
+  calm,
+  onCalm,
+  onMenu,
+  onFriends,
+  onNext,
+  onGifts,
+  onTravels,
+  menuRef,
+}: ChromeProps) {
+  return (
+    <>
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 grid grid-cols-[auto_1fr] items-center gap-2 px-[5%] pt-[4%] lg:px-[3%] lg:pt-[2.4%]">
+        <button
+          ref={menuRef}
+          type="button"
+          data-deck-menu
+          onClick={onMenu}
+          aria-label="Open menu"
+          className="glass press pointer-events-auto grid size-12 place-items-center rounded-full lg:size-[52px]"
+        >
+          <span aria-hidden="true" className="flex flex-col items-end gap-[4px]">
+            <span className="h-[1.5px] w-[18px] rounded-full bg-[color:var(--ink)]" />
+            <span className="h-[1.5px] w-[12px] rounded-full bg-[color:var(--ink)]" />
+            <span className="h-[1.5px] w-[6px] rounded-full bg-[color:var(--ink)]" />
+          </span>
+        </button>
+
+        <div className="glass chrome-tint pointer-events-auto flex items-center gap-0.5 justify-self-end rounded-full p-1">
+          <button
+            type="button"
+            onClick={onFriends}
+            className="press h-9 rounded-full px-3 text-[10px] font-bold tracking-[0.16em] text-[color:var(--ink)] uppercase"
+          >
+            All friends
+          </button>
+          <span className="px-1 text-[10px] font-bold tracking-[0.14em] text-[color:var(--ink-faint)]">
+            EN
+          </span>
+          <button
+            type="button"
+            onClick={onCalm}
+            aria-pressed={calm}
+            aria-label={calm ? 'Resume ambient motion' : 'Calm the ambient motion'}
+            className="press grid size-9 place-items-center rounded-full text-[color:var(--ink)]"
+          >
+            <span aria-hidden="true" className="flex items-end gap-[2.5px]">
+              {[10, 15, 7, 12].map((height, i) => (
+                <span
+                  key={i}
+                  className={cn(
+                    'w-[1.5px] rounded-full bg-current transition-opacity duration-200',
+                    calm ? 'opacity-35' : 'opacity-100',
+                  )}
+                  style={{ height }}
+                />
+              ))}
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <button
+        type="button"
+        onClick={onNext}
+        aria-label="Next slide"
+        className="glass press pointer-events-auto fixed bottom-[4.5%] left-1/2 z-40 flex h-12 w-8 -translate-x-1/2 flex-col items-center rounded-full pt-2.5"
+      >
+        <span
+          aria-hidden="true"
+          className="scroll-dot size-1.5 rounded-full bg-[color:var(--ink)]"
+        />
+      </button>
+
+      <div className="pointer-events-auto fixed bottom-[4%] left-[3%] z-40 hidden items-center gap-1.5 lg:flex">
+        <button
+          type="button"
+          onClick={(event) => onGifts(event.currentTarget)}
+          className="glass press-tall h-11 rounded-full px-5 text-[10px] font-bold tracking-[0.16em] text-[color:var(--ink)] uppercase"
+        >
+          Gifts
+        </button>
+        <button
+          type="button"
+          onClick={(event) => onTravels(event.currentTarget)}
+          className="glass press-tall h-11 rounded-full px-5 text-[10px] font-bold tracking-[0.16em] text-[color:var(--ink)] uppercase"
+        >
+          Travels
+        </button>
+      </div>
+
+      <p className="pointer-events-none fixed right-[3%] bottom-[4.6%] z-40 hidden text-[9px] font-bold tracking-[0.22em] text-[color:var(--ink-faint)] uppercase lg:block">
+        Made by wh1skeyy
+      </p>
+    </>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Deck                                                                      */
+/* -------------------------------------------------------------------------- */
+
+export default function DeckPage() {
+  const [current, setCurrent] = useState(0)
+  const [leaving, setLeaving] = useState<number | null>(null)
+  const [flip, setFlip] = useState<Record<number, boolean>>({ 1: true, 3: true })
+  const [target, setTarget] = useState<PanelTarget | null>(null)
+  const [lastFriend, setLastFriend] = useState<CharacterId>('bunny')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [friendsOpen, setFriendsOpen] = useState(false)
+  const [calm, setCalm] = useState(false)
+
+  const currentRef = useRef(0)
+  const leaveTimer = useRef<number | undefined>(undefined)
+  const ringRef = useRef<HTMLDivElement | null>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
+  const menuRef = useRef<HTMLButtonElement | null>(null)
+
+  const isCompact = useCompact()
+  const wishlist = useWishlist(target)
+  const counts = useFriendCounts()
+
+  const character = characters[current]
+
+  /* -- navigation ---------------------------------------------------------- */
+
+  const goTo = useCallback((next: number) => {
+    const from = currentRef.current
+    const to = ((next % TOTAL) + TOTAL) % TOTAL
+    if (to === from) return
+
+    setLeaving(from)
+    setCurrent(to)
+    currentRef.current = to
+    window.clearTimeout(leaveTimer.current)
+    leaveTimer.current = window.setTimeout(() => setLeaving(null), LEAVE_MS)
+  }, [])
+
+  const step = useCallback(
+    (direction: number) => goTo(currentRef.current + direction),
+    [goTo],
+  )
+
+  useEffect(() => () => window.clearTimeout(leaveTimer.current), [])
+
+  // Wheel, swipe and arrow keys turn the deck — but never a form or a list.
+  useEffect(() => {
+    let lock = 0
+
+    const guarded = (node: EventTarget | null) => {
+      const element = node instanceof Element ? node : null
+      if (
+        element?.closest(
+          '[role="dialog"], input, textarea, select, [aria-label="Next slide"]',
+        )
+      ) {
+        return true
+      }
+      // With a list on screen the deck holds still, so the list can scroll.
+      return target !== null || menuOpen || friendsOpen
+    }
+
+    const turn = (direction: number) => {
+      const now = Date.now()
+      if (now < lock) return
+      lock = now + TURN_LOCK_MS
+      step(direction)
+    }
+
+    const onWheel = (event: WheelEvent) => {
+      if (guarded(event.target)) return
+      const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX
+      if (Math.abs(delta) < 8) return
+      turn(delta > 0 ? 1 : -1)
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      if (guarded(event.target)) return
+      const next = ['ArrowRight', 'ArrowDown', 'PageDown'].includes(event.key)
+      const prev = ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(event.key)
+      if (!next && !prev) return
+      event.preventDefault()
+      turn(next ? 1 : -1)
+    }
+
+    let startX = 0
+    let startY = 0
+    let tracking = false
+    let fromCard = false
+
+    const onTouchStart = (event: TouchEvent) => {
+      const node = event.target instanceof Element ? event.target : null
+      fromCard = Boolean(node?.closest('[data-polaroid]'))
+      tracking = !guarded(event.target) && event.touches.length === 1
+      if (!tracking) return
+      startX = event.touches[0].clientX
+      startY = event.touches[0].clientY
+    }
+
+    const onTouchEnd = (event: TouchEvent) => {
+      if (!tracking) return
+      tracking = false
+      const touch = event.changedTouches[0]
+      if (!touch) return
+      const dx = touch.clientX - startX
+      const dy = touch.clientY - startY
+      const horizontal = Math.abs(dx) > Math.abs(dy)
+      // A sideways drag that begins on the polaroid belongs to the card: that
+      // is how you flip it. Vertical drags still turn the deck.
+      if (horizontal && fromCard) return
+      const distance = horizontal ? dx : dy
+      if (Math.abs(distance) < 46) return
+      turn(horizontal ? (distance < 0 ? 1 : -1) : distance < 0 ? 1 : -1)
+    }
+
+    window.addEventListener('wheel', onWheel, { passive: true })
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchend', onTouchEnd, { passive: true })
+
+    return () => {
+      window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchend', onTouchEnd)
+    }
+  }, [step, target, menuOpen, friendsOpen])
+
+  // The accent cursor: a thin ring that fills on anything tappable.
+  useEffect(() => {
+    const ring = ringRef.current
+    if (!ring) return
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+
+    let frame = 0
+    let x = 0
+    let y = 0
+
+    const paint = () => {
+      frame = 0
+      ring.style.setProperty('--cx', `${x}px`)
+      ring.style.setProperty('--cy', `${y}px`)
+    }
+
+    const insideDialog = (node: EventTarget | null) =>
+      node instanceof Element && Boolean(node.closest('[role="dialog"]'))
+
+    const onMove = (event: MouseEvent) => {
+      x = event.clientX
+      y = event.clientY
+      ring.classList.toggle('is-on', !insideDialog(event.target))
+      if (!frame) frame = window.requestAnimationFrame(paint)
+    }
+
+    const onOver = (event: MouseEvent) => {
+      const element = event.target instanceof Element ? event.target : null
+      const hot = element?.closest(
+        'button, a[href], [role="button"], [role="tab"], input, select, textarea',
+      )
+      ring.classList.toggle('is-hot', Boolean(hot) && !insideDialog(event.target))
+    }
+
+    const onLeave = () => ring.classList.remove('is-on', 'is-hot')
+
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseover', onOver)
+    document.addEventListener('mouseleave', onLeave)
+
+    return () => {
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseover', onOver)
+      document.removeEventListener('mouseleave', onLeave)
+      if (frame) window.cancelAnimationFrame(frame)
+    }
+  }, [])
+
+  /* -- panels -------------------------------------------------------------- */
+
+  const openPanel = useCallback((next: PanelTarget, opener?: HTMLElement | null) => {
+    openerRef.current =
+      opener ??
+      (document.activeElement instanceof HTMLElement ? document.activeElement : null)
+    setTarget(next)
+    if (next.kind === 'character') setLastFriend(next.id)
+    setMenuOpen(false)
+    setFriendsOpen(false)
+  }, [])
+
+  const closePanel = useCallback(() => {
+    setTarget(null)
+    window.setTimeout(() => {
+      const opener = openerRef.current
+      const fallback =
+        opener && opener.isConnected ? opener : menuRef.current
+      fallback?.focus({ preventScroll: true })
+      openerRef.current = null
+    }, 60)
+  }, [])
+
+  const switchList = useCallback(
+    (to: ListTab) => {
+      setTarget(
+        to === 'travels' ? { kind: 'travels' } : { kind: 'character', id: lastFriend },
+      )
+    },
+    [lastFriend],
+  )
+
+  // Escape closes the floating desktop list; the sheet and dialogs handle
+  // their own dismissal through Radix.
+  useEffect(() => {
+    if (target === null || isCompact) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      closePanel()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [target, isCompact, closePanel])
+
+  const sheetLabel =
+    target?.kind === 'travels'
+      ? 'Our travels'
+      : target?.kind === 'character'
+        ? `${charactersById[target.id].name}\u2019s wishlist`
+        : 'Wishlist'
+
+  /* -- render -------------------------------------------------------------- */
+
+  return (
+    <div
+      className={cn(
+        'deck-root relative h-svh w-full overflow-hidden',
+        calm && 'motion-calm',
+      )}
+      style={{ '--accent': character.accent } as CSSProperties}
+    >
+      {/* the colour the glass refracts */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        {characters.map((slide, index) => (
+          <div
+            key={slide.id}
+            className={cn('wash', index === current && 'is-live')}
+            style={{
+              background: `linear-gradient(155deg, ${slide.wash.from} 0%, ${slide.wash.via} 52%, ${slide.wash.to} 100%)`,
+            }}
+          />
+        ))}
+      </div>
+
+      <div className="absolute inset-0 z-10">
+        {leaving !== null && (
+          <SlideLayer
+            key={`leave-${leaving}`}
+            character={characters[leaving]}
+            index={leaving}
+            mode="leave"
+            flipped={Boolean(flip[leaving])}
+            onFlip={() => undefined}
+            onOpenList={() => undefined}
+          />
+        )}
+        <SlideLayer
+          key={`still-${current}`}
+          character={character}
+          index={current}
+          mode="still"
+          flipped={Boolean(flip[current])}
+          onFlip={() => setFlip((prev) => ({ ...prev, [current]: !prev[current] }))}
+          onOpenList={(opener) => openPanel({ kind: 'character', id: character.id }, opener)}
+        />
+      </div>
+
+      <Chrome
+        calm={calm}
+        onCalm={() => setCalm((value) => !value)}
+        onMenu={() => setMenuOpen(true)}
+        onFriends={() => setFriendsOpen(true)}
+        onNext={() => step(1)}
+        onGifts={(opener) => openPanel({ kind: 'character', id: character.id }, opener)}
+        onTravels={(opener) => openPanel({ kind: 'travels' }, opener)}
+        menuRef={menuRef}
+      />
+
+      <div ref={ringRef} className="cursor-ring" aria-hidden="true" />
+
+      <p aria-live="polite" className="sr-only">
+        Slide {current + 1} of {TOTAL}: {character.name}
+      </p>
+
+      {/* wishlist — sheet on phones, floating panel on desktop */}
+      {isCompact && (
+        <GlassSheet
+          open={target !== null}
+          onOpenChange={(open) => {
+            if (!open) closePanel()
+          }}
+          label={sheetLabel}
+        >
+          {target && (
+            <PanelBody
+              target={target}
+              state={wishlist}
+              onClose={closePanel}
+              layout="sheet"
+              onSwitchList={switchList}
+              canEdit={canEditList(target)}
+            />
+          )}
+        </GlassSheet>
+      )}
+
+      {!isCompact && target && (
+        <aside
+          data-deck-panel
+          className="animate-fade fixed top-[11vh] right-4 bottom-[11vh] z-40 hidden w-[min(400px,32vw)] lg:block"
+        >
+          <div className="glass-sheet flex h-full flex-col overflow-hidden rounded-[28px] shadow-[0_28px_70px_-18px_rgba(12,4,10,0.7)]">
+            <PanelBody
+              target={target}
+              state={wishlist}
+              onClose={closePanel}
+              layout="card"
+              onSwitchList={switchList}
+              canEdit={canEditList(target)}
+            />
+          </div>
+        </aside>
+      )}
+
+      {/* ALL FRIENDS — four small polaroids */}
+      <GlassDialog
+        open={friendsOpen}
+        onOpenChange={setFriendsOpen}
+        title="All friends"
+        description="Four lists in one place. Tap a polaroid to walk over."
+      >
+        <div className="grid grid-cols-2 gap-3">
+          {characters.map((friend, index) => {
+            const count = counts?.[friend.id]
+            return (
+              <button
+                key={friend.id}
+                type="button"
+                onClick={() => {
+                  goTo(index)
+                  setFriendsOpen(false)
+                }}
+                className="press group flex flex-col gap-2 rounded-2xl text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                <span className="relative block aspect-[3.5/4.25] w-full overflow-hidden rounded-[10px] bg-[#fbf7ee] p-[5.7%] pb-[21%] shadow-[0_10px_24px_-10px_rgba(20,8,14,0.55)]">
+                  <span className="relative block h-full w-full overflow-hidden rounded-[3px] bg-white/40">
+                    <Image
+                      src={friend.sprite}
+                      alt=""
+                      fill
+                      sizes="140px"
+                      className="object-cover"
+                    />
+                  </span>
+                  <span className="absolute inset-x-[5.7%] bottom-[4.5%] font-handwriting text-[12px] leading-none text-[#6b615c]">
+                    {friend.frontCap}
+                  </span>
+                </span>
+                <span className="glass-card block rounded-xl px-2.5 py-2">
+                  <span className="block text-[12px] leading-tight font-bold text-[color:var(--ink)]">
+                    {friend.name}
+                  </span>
+                  <span className="mt-0.5 block text-[10px] leading-tight text-[color:var(--ink-muted)]">
+                    {count
+                      ? `${count.gifts} gifts \u00b7 ${count.travels} travels`
+                      : '\u00a0'}
+                  </span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </GlassDialog>
+
+      {/* hamburger menu */}
+      <GlassDialog
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        title="Where to?"
+        description="Jump to a friend, or open the one list you all share."
+      >
+        <ul className="space-y-1.5">
+          {characters.map((friend, index) => (
+            <li key={friend.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  goTo(index)
+                  setMenuOpen(false)
+                }}
+                className={cn(
+                  'press flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left',
+                  index === current ? 'bg-white/16' : 'hover:bg-white/10',
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className="grid size-9 shrink-0 place-items-center rounded-full text-[12px] font-bold text-[#fbf7ee] ring-1 ring-white/25"
+                  style={{ background: friend.gradient }}
+                >
+                  {friend.name.slice(0, 1)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] leading-tight font-bold text-[color:var(--ink)]">
+                    {friend.name}
+                  </span>
+                  <span className="block truncate text-[11px] text-[color:var(--ink-muted)]">
+                    {friend.tagline}
+                  </span>
+                </span>
+                <Heart
+                  aria-hidden="true"
+                  className={cn(
+                    'size-3.5 shrink-0',
+                    index === current ? 'opacity-100' : 'opacity-0',
+                  )}
+                  style={{ color: friend.accent }}
+                />
+              </button>
+            </li>
+          ))}
+          <li>
+            <button
+              type="button"
+              onClick={(event) => openPanel({ kind: 'travels' }, event.currentTarget)}
+              className="press flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-white/10"
+            >
+              <span
+                aria-hidden="true"
+                className="grid size-9 shrink-0 place-items-center rounded-full text-[#2f3b2a] ring-1 ring-white/25"
+                style={{
+                  background: 'linear-gradient(145deg, #D3DEC4 0%, #A8BB98 55%, #64735C 100%)',
+                }}
+              >
+                <Compass className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] leading-tight font-bold text-[color:var(--ink)]">
+                  Our travels
+                </span>
+                <span className="block truncate text-[11px] text-[color:var(--ink-muted)]">
+                  Where we go together
+                </span>
+              </span>
+              <ArrowRight aria-hidden="true" className="size-4 shrink-0 opacity-60" />
+            </button>
+          </li>
+        </ul>
+
+        <p className="mt-4 flex items-start gap-2 rounded-2xl border border-white/12 px-3 py-2.5 text-[11px] leading-relaxed text-[color:var(--ink-muted)]">
+          <Sparkles aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+          <span>
+            Drag or tap the polaroid to turn it over — the group photo lives on the
+            back.
+          </span>
+        </p>
+      </GlassDialog>
+    </div>
   )
 }

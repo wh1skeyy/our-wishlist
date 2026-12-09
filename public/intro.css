@@ -1,0 +1,250 @@
+/* ==========================================================================
+   INTRO START
+   Two giant words hold in the centre, split to opposite corners, and a solid
+   curtain slides away to reveal the page. The words never leave: they become
+   the permanent title.
+
+   Drop-in overlay, no dependencies, no build step. It adds two fixed layers
+   and touches nothing else:
+     #intro-title  the two words — they stay for good
+     #intro        the curtain   — dropped from the layout when it finishes
+
+   Delete this block, the markup it styles and the <script> and the page is
+   back to exactly how it was. No new colours and no new fonts: every value
+   resolves from the site's own custom properties.
+   ========================================================================== */
+
+#intro,
+#intro-title {
+  /* Timings live here; intro.js reads them back, so tune them in one place. */
+  --intro-hold: 560ms;          /* beat before the split starts            */
+  --intro-split: 1300ms;        /* the words travelling to their corners   */
+  --intro-curtain-delay: 400ms; /* curtain waits this long after the words */
+  --intro-curtain: 1000ms;      /* the curtain sliding away                */
+
+  --intro-ease: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Palette: lightest ink on the darkest ground, both already defined. */
+  --intro-ink: var(--ink-strong, #fffdf8);
+  --intro-ground: var(--ground-deep, #2c1a22);
+  --intro-font: var(--font-comfortaa, 'Comfortaa'), ui-rounded, system-ui,
+    sans-serif;
+}
+
+/* --------------------------------------------------------------------------
+   The words
+   -------------------------------------------------------------------------- */
+
+#intro-title {
+  position: fixed;
+  inset: 0;
+  /* Over the curtain while the intro plays; under the chrome once at rest. */
+  z-index: 95;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+
+  /* Corner pads, inset from the notch on phones that have one.
+     Vertical pads are expressed in svh because what the words have to clear —
+     the menu button, the headline, the polaroid, the caption pill, the scroll
+     dot — sits at a fixed fraction of the viewport height, not at a fixed
+     number of pixels. On a compact layout the two corners proper are already
+     taken (the menu holds the top-left, the caption and scroll dot hold the
+     bottom-right), so the words park just inside those bands instead: the
+     left word below the headline, the right word above the caption. They
+     still read as opposite corners — the split still runs up-left and
+     down-right — and nothing overlaps. */
+  --intro-pad-top: calc(env(safe-area-inset-top, 0px) + 22svh);
+  --intro-pad-bottom: calc(env(safe-area-inset-bottom, 0px) + 22svh);
+  --intro-pad-right: calc(env(safe-area-inset-right, 0px) + 5%);
+  --intro-pad-left: calc(env(safe-area-inset-left, 0px) + 5%);
+
+  /* Bounded by height as well as width: on a phone the margins allow more than
+     the vertical slot does, so 5.6svh wins and keeps both words between the
+     headline and the polaroid. 11.5vw is the hard ceiling for one line at
+     390px. */
+  --intro-size: clamp(1.9rem, 5.6svh, 11.5vw);
+}
+
+/* Short phones (320-375 wide, 568-667 tall) are the one place where the free
+   band above the polaroid is genuinely thin — about 24px at 320x568. A single
+   svh number cannot serve them because the band's top edge is not a fraction of
+   the height alone: it is the bottom of the copy block, which starts at 11% of
+   the height but is itself as tall as the headline (9vw) plus two fixed lines
+   of body copy. Measured on 320/360/375 that resolves to 11svh + 8.1vw + 49px,
+   which is exactly what these pads use, so the left word always kisses the
+   paragraph's last line instead of landing inside it.
+
+   The size is bounded the same way, by the height of that band: the polaroid's
+   top edge sits at a steady 28.3% of the viewport height, so the room available
+   is 17.3svh - 8.1vw - 49px, minus a few pixels of breathing space. That yields
+   ~17px at 320, ~27px at 360 and ~30px at 375 — small, but a full title, and
+   never clipped.
+
+   The right word has the whole lower third to itself on these sizes, so its pad
+   is low (9.5svh) and lands clear of the scroll cue on all three widths. */
+@media (max-width: 639px) and (max-height: 700px) {
+  #intro-title {
+    --intro-pad-top: calc(env(safe-area-inset-top, 0px) + 11svh + 8.1vw + 52px);
+    --intro-pad-bottom: calc(env(safe-area-inset-bottom, 0px) + 9.5svh);
+    --intro-size: clamp(0.8rem, 17.3svh - 8.1vw - 55px, 2.4rem);
+  }
+}
+
+/* Landscape phones. The polaroid is short and wide here, so the free band runs
+   from below the paragraph to the card's top third on the left, and along the
+   bottom of the card on the right. The left pad tracks 36.6svh, which lands a
+   couple of pixels under the paragraph's last line at both 360 and 390 tall,
+   and the right sits low at 8svh, clear of the caption on every width tested. */
+@media (orientation: landscape) and (max-height: 480px) {
+  #intro-title {
+    --intro-pad-top: calc(env(safe-area-inset-top, 0px) + 36.6svh);
+    --intro-pad-bottom: calc(env(safe-area-inset-bottom, 0px) + 8svh);
+    --intro-size: clamp(1.1rem, 7svh, 2rem);
+  }
+}
+
+/* Tablet portrait is the one awkward band, and it is awkward for a reason that
+   has nothing to do with the intro: the polaroid is sized from the viewport
+   width (62vw, capped) while the caption stays pinned at 85% of the height.
+   Widen past a phone and the card grows taller without the caption moving, so
+   the free slot between the card's shadow and the caption gets narrower here
+   than it is on a phone, not wider. A single svh pad cannot land in a slot
+   whose position depends on the card, so this band gets its own pair of
+   numbers: the words step down a size and tuck under the card, clear of the
+   gift button and level with the caption's breathing room.
+
+   Portrait only: a landscape phone can be 740-932 wide and still be a phone,
+   and its much shorter height needs the band above instead. */
+@media (min-width: 640px) and (max-width: 1023px) and (orientation: portrait) {
+  #intro-title {
+    --intro-pad-bottom: calc(env(safe-area-inset-bottom, 0px) + 21svh);
+    --intro-size: clamp(1.9rem, 4.2svh, min(11.5vw, 2.9rem));
+  }
+}
+
+/* The short tablet (673x841-class) is the same layout as the band above but
+   squeezed: the card is already at its 356px cap, so only the height shrinks,
+   and the caption's slot ends up much closer to the bottom edge. 21svh lands
+   inside the caption here; 8svh parks the right word just under the card. */
+@media (min-width: 640px) and (max-width: 1023px) and (orientation: portrait) and (max-height: 900px) {
+  #intro-title {
+    --intro-pad-bottom: calc(env(safe-area-inset-bottom, 0px) + 8svh);
+  }
+}
+
+/* The page switches to its wide layout at 1024px, where there is real space in
+   the corners themselves, so the intro claims them properly and grows. */
+@media (min-width: 1024px) {
+  #intro-title {
+    --intro-pad-top: calc(env(safe-area-inset-top, 0px) + 13svh);
+    --intro-pad-bottom: calc(env(safe-area-inset-bottom, 0px) + 8svh);
+    --intro-size: clamp(2.5rem, 7.5svh, min(9vw, 6.5rem));
+  }
+}
+
+.intro-word {
+  position: absolute;
+  top: 50svh;
+  margin: 0;
+  font-family: var(--intro-font);
+  font-weight: 700;
+  font-size: var(--intro-size);
+  line-height: 1;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--intro-ink);
+  transform: translateY(-50%);
+  transition: transform var(--intro-split) var(--intro-ease);
+  will-change: transform;
+}
+
+.intro-word--left {
+  left: var(--intro-pad-left);
+  /* centre line up to the top-left corner, so it lands exactly there */
+  --intro-run: calc(50svh - 0.5em - var(--intro-pad-top));
+}
+
+.intro-word--right {
+  right: var(--intro-pad-right);
+  /* centre line down to the bottom-right corner, so it lands exactly there */
+  --intro-run: calc(50svh - 0.5em - var(--intro-pad-bottom));
+}
+
+/* translateY only — no stagger, no per-letter work, no scale, no rotation,
+   no fade, and the words never leave the screen.
+   The landing state is listed for all three routes (.is-split while playing,
+   .is-resting once parked, .intro-skip on a repeat visit before any JS) so the
+   words can never be seen falling back to the centre. */
+#intro-title.is-split .intro-word--left,
+#intro-title.is-resting .intro-word--left,
+html.intro-skip #intro-title .intro-word--left {
+  transform: translateY(calc(-50% - var(--intro-run)));
+}
+
+#intro-title.is-split .intro-word--right,
+#intro-title.is-resting .intro-word--right,
+html.intro-skip #intro-title .intro-word--right {
+  transform: translateY(calc(-50% + var(--intro-run)));
+}
+
+#intro-title.is-resting,
+html.intro-skip #intro-title {
+  z-index: 30; /* beneath the top bar, counter, polaroid and bottom icons */
+}
+
+#intro-title.is-instant .intro-word,
+html.intro-skip #intro-title .intro-word {
+  transition: none;
+}
+
+/* --------------------------------------------------------------------------
+   The curtain — solid, no text, no spinner, present at first paint
+   -------------------------------------------------------------------------- */
+
+#intro {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: auto; /* swallows taps and wheel input while it is up */
+  background: var(--intro-ground);
+  transform: translateY(0);
+  transition: transform var(--intro-curtain) var(--intro-ease);
+  will-change: transform;
+}
+
+#intro.is-lifting {
+  transform: translateY(100%);
+  pointer-events: none; /* taps reach the page as soon as it starts to go */
+}
+
+/* Gone for good: it can never intercept a tap or hold a layout slot again. */
+#intro.is-gone,
+html.intro-skip #intro {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Locked only while the intro runs. Never set on a repeat visit.
+   -------------------------------------------------------------------------- */
+
+html.intro-lock,
+html.intro-lock body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion: land on the finished state, animate nothing
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  #intro,
+  .intro-word {
+    transition: none !important;
+  }
+}
+
+/* INTRO END */

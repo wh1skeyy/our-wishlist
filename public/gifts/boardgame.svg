@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" role="img">
+  <defs>
+    <linearGradient id="b" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#EDE6F5"/>
+      <stop offset="1" stop-color="#D4C6E6"/>
+    </linearGradient>
+  <filter id="rough" x="-12%" y="-12%" width="124%" height="124%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.014" numOctaves="2" seed="11" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="grain">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter>
+  </defs>
+  <rect width="400" height="400" fill="url(#b)"/>
+  <g filter="url(#rough)" stroke="#3F3836" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M96 168 h208 v168 H96 Z" fill="#FAF6EA"/>
+    <path d="M200 168 v168 M96 252 h208" fill="none" stroke-width="3" opacity="0.5"/>
+    <circle cx="148" cy="210" r="16" fill="#E88B99"/>
+    <circle cx="252" cy="292" r="16" fill="#B18CD9"/>
+    <circle cx="252" cy="210" r="10" fill="#E5B77B"/>
+    <path d="M124 300 h40 v40 h-40 Z" fill="#FAF6EA"/>
+    <circle cx="136" cy="312" r="4" fill="#3F3836" stroke="none"/>
+    <circle cx="152" cy="328" r="4" fill="#3F3836" stroke="none"/>
+  </g>
+  <rect width="400" height="400" filter="url(#grain)" opacity="0.05"/>
+</svg>

@@ -1,0 +1,102 @@
+export type CharacterId = 'bunny' | 'fox' | 'cat' | 'golden'
+
+export type Character = {
+  id: CharacterId
+  name: string
+  /** Short descriptor shown under the polaroid */
+  tagline: string
+  /** Two-line handwritten caption beside the slide counter */
+  caption: [string, string]
+  /** Two-line paragraph under the slide title */
+  body: string
+  /** Handwritten caption on the front of the polaroid */
+  frontCap: string
+  /** Handwritten caption on the back of the polaroid */
+  backCaption: string
+  /** Large handwritten line on the back of the polaroid */
+  note: string
+  /** Local portrait used for legacy avatars */
+  image: string
+  /** Hand-drawn sprite printed inside the front of the polaroid */
+  sprite: string
+  /** Accent colour used for the ambient aura */
+  accent: string
+  /** Full gradient the slide is painted with */
+  gradient: string
+  /** Two-stop wash used for the slide background layers */
+  wash: { from: string; via: string; to: string }
+}
+
+/** Group photo printed inside the back of every polaroid */
+export const GROUP_PHOTO = '/group.svg'
+
+export const characters: Character[] = [
+  {
+    id: 'bunny',
+    name: 'Bunny',
+    tagline: 'Sweet & curious',
+    caption: ['Ceramic, linen, and', 'quiet sunlit mornings.'],
+    body: 'Soft, useful things — nothing loud, nothing rushed.',
+    frontCap: 'Bunny, 2026',
+    backCaption: 'Cozy little treasures and quiet sunlit mornings.',
+    note: 'Sweet & curious, and full of wishes',
+    image: '/bunny.jpg',
+    sprite: '/sprites/bunny.svg',
+    accent: '#E88B99',
+    gradient: 'linear-gradient(145deg, #E88B99 0%, #B95A6D 52%, #5E2A38 100%)',
+    wash: { from: '#F7C9CF', via: '#E08FA0', to: '#8E4A5C' },
+  },
+  {
+    id: 'fox',
+    name: 'Fox',
+    tagline: 'Clever & playful',
+    caption: ['Waxed notebooks and', 'detours after dark.'],
+    body: 'Trails, strong coffee, anything that folds flat or cooks well.',
+    frontCap: 'Fox, 2026',
+    backCaption: 'Warm autumn trails and midnight espresso.',
+    note: 'Clever & playful, always up for detours',
+    image: '/fox.jpg',
+    sprite: '/sprites/fox.svg',
+    accent: '#E87A35',
+    gradient: 'linear-gradient(145deg, #E87A35 0%, #B8532A 52%, #6E331F 100%)',
+    wash: { from: '#F8D2B4', via: '#E2905C', to: '#8A4426' },
+  },
+  {
+    id: 'golden',
+    name: 'Golden',
+    tagline: 'Loyal & cheerful',
+    caption: ['Long walks, shared', 'snacks, good company.'],
+    body: 'Food, long walks, and anything better done with four people.',
+    frontCap: 'Golden, 2026',
+    backCaption: 'Long walks, shared snacks, and every good boy.',
+    note: 'Loyal & cheerful, the heart of the group',
+    image: '/golden.jpg',
+    sprite: '/sprites/golden.svg',
+    accent: '#E5B77B',
+    gradient: 'linear-gradient(145deg, #E5B77B 0%, #C08F4F 52%, #7A5530 100%)',
+    wash: { from: '#F6E1BC', via: '#DDB377', to: '#8A6136' },
+  },
+  {
+    id: 'cat',
+    name: 'Cat',
+    tagline: 'Wise & mysterious',
+    caption: ['Brass lamps and the', 'best seat in the house.'],
+    body: 'Warm light, quiet corners, a proper cup \u2014 kept for years.',
+    frontCap: 'Cat, 2026',
+    backCaption: 'Quiet corners and the best seat in the house.',
+    note: 'Wise & mysterious, secret keeper',
+    image: '/cat.jpg',
+    sprite: '/sprites/cat.svg',
+    accent: '#B18CD9',
+    gradient: 'linear-gradient(145deg, #B18CD9 0%, #8663B0 52%, #4A3468 100%)',
+    wash: { from: '#DCC9F0', via: '#A98BD2', to: '#5B4285' },
+  },
+]
+
+export const charactersById = Object.fromEntries(
+  characters.map((c) => [c.id, c]),
+) as Record<CharacterId, Character>
+
+export function isCharacterId(value: string): value is CharacterId {
+  return value in charactersById
+}
