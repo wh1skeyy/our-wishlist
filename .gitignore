@@ -22,3 +22,6 @@ next-env.d.ts
 # Local design previews (screenshots taken while iterating)
 preview-*.png
 shot-*.png
+
+# static export output for hosts like Cloudflare Pages / GitHub Pages
+/out/
