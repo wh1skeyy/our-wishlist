@@ -38,11 +38,11 @@ type Polaroid3DProps = {
 /**
  * The centrepiece: a real two-sided polaroid on a perspective stage.
  *
- * Front carries the character's hand-drawn sprite, the back carries the group
- * photo. On a phone, pull it sideways — either way — and it turns after your
- * finger; on a pointer layout it is a plain click. The paper lifts, the shadow
- * tightens and the card edge reads as thick stock. When nobody touches it the
- * card floats and leans towards the pointer (or the device tilt on mobile).
+ * Front carries the character's photo, the back carries the group photo. On a
+ * phone, pull it sideways — either way — and it turns after your finger; on a
+ * pointer layout it is a plain click. The paper lifts, the shadow tightens and
+ * the card edge reads as thick stock. When nobody touches it the card floats
+ * and leans towards the pointer (or the device tilt on mobile).
  */
 export function Polaroid3D({
   character,
@@ -354,8 +354,8 @@ export function Polaroid3D({
                 style={{ left: '5.7%', right: '5.7%', top: '5.9%', aspectRatio: '1 / 1' }}
               >
                 <Image
-                  src={character.sprite}
-                  alt={`${character.name}, drawn by hand`}
+                  src={character.photo}
+                  alt={`${character.name}, photographed`}
                   fill
                   sizes="(min-width: 1024px) 420px, 62vw"
                   priority={priority}

@@ -684,7 +684,7 @@ export default function DeckPage() {
                 <span className="relative block aspect-[3.5/4.25] w-full overflow-hidden rounded-[10px] bg-[#fbf7ee] p-[5.7%] pb-[21%] shadow-[0_10px_24px_-10px_rgba(20,8,14,0.55)]">
                   <span className="relative block h-full w-full overflow-hidden rounded-[3px] bg-white/40">
                     <Image
-                      src={friend.sprite}
+                      src={friend.thumb}
                       alt=""
                       fill
                       sizes="140px"

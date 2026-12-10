@@ -117,10 +117,12 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 │   ├── supabase/                # Browser + server clients
 │   └── utils.ts                 # cn()
 ├── public/
-│   ├── sprites/                 # Hand-drawn character sprites (SVG)
+│   ├── portraits/               # Character photos (square JPEG + small crop)
 │   ├── gifts/                   # Gift thumbnails (SVG)
 │   ├── travel/                  # Destination images (SVG)
 │   └── group.svg                # The group photo on the polaroid back
+├── tools/
+│   └── make-portraits.py        # Rebuilds public/portraits/ from the originals
 └── scripts/
     ├── generate-demo-art.mjs    # Regenerates every demo SVG in public/
     ├── 001_create_wishlists.sql # Original table creation
@@ -133,8 +135,9 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
   turn the deck. The glass chrome stays put; only the colour it refracts shifts
   to the incoming friend's palette.
 - **The polaroid is the centrepiece.** It floats and tilts with the pointer (or
-  the device's orientation), and drags or taps over to a group photo on the back.
-  The front is upside on slides 2 and 4 by default so both faces are visible.
+  the device's orientation). On a wide screen you click it to turn it over; on a
+  phone you pull it sideways, either way, and it follows your finger. The back
+  is always the group photo.
 - **The round gift button** overlaps the polaroid's corner and opens that
   friend's list — a bottom sheet on phones, a floating panel on desktop. Only
   the owner can add or remove items; everyone else reads along. The travels list

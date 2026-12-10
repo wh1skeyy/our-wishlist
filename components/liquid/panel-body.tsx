@@ -55,7 +55,7 @@ export function PanelBody({
         tagline: 'Where we go together',
         accent: TRAVELS_ACCENT,
         gradient: TRAVELS_GRADIENT,
-        image: '/golden.jpg',
+        image: '/portraits/golden-sm.jpg',
         eyebrow: 'Shared list',
         ownership: canEdit ? 'Anyone can add a stop' : 'Read only for now',
       }

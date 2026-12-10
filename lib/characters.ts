@@ -15,10 +15,12 @@ export type Character = {
   backCaption: string
   /** Large handwritten line on the back of the polaroid */
   note: string
-  /** Local portrait used for legacy avatars */
+  /** Small square crop used for list headers and avatars */
   image: string
-  /** Hand-drawn sprite printed inside the front of the polaroid */
-  sprite: string
+  /** Mid-size square crop used for the All-friends grid */
+  thumb: string
+  /** Photo printed inside the front of the polaroid */
+  photo: string
   /** Accent colour used for the ambient aura */
   accent: string
   /** Full gradient the slide is painted with */
@@ -40,8 +42,9 @@ export const characters: Character[] = [
     frontCap: 'Bunny, 2026',
     backCaption: 'Cozy little treasures and quiet sunlit mornings.',
     note: 'Sweet & curious, and full of wishes',
-    image: '/bunny.jpg',
-    sprite: '/sprites/bunny.svg',
+    image: '/portraits/bunny-sm.jpg',
+    thumb: '/portraits/bunny-md.jpg',
+    photo: '/portraits/bunny.jpg',
     accent: '#E88B99',
     gradient: 'linear-gradient(145deg, #E88B99 0%, #B95A6D 52%, #5E2A38 100%)',
     wash: { from: '#F7C9CF', via: '#E08FA0', to: '#8E4A5C' },
@@ -55,8 +58,9 @@ export const characters: Character[] = [
     frontCap: 'Fox, 2026',
     backCaption: 'Warm autumn trails and midnight espresso.',
     note: 'Clever & playful, always up for detours',
-    image: '/fox.jpg',
-    sprite: '/sprites/fox.svg',
+    image: '/portraits/fox-sm.jpg',
+    thumb: '/portraits/fox-md.jpg',
+    photo: '/portraits/fox.jpg',
     accent: '#E87A35',
     gradient: 'linear-gradient(145deg, #E87A35 0%, #B8532A 52%, #6E331F 100%)',
     wash: { from: '#EFA877', via: '#D07E48', to: '#8A4426' },
@@ -70,8 +74,9 @@ export const characters: Character[] = [
     frontCap: 'Golden, 2026',
     backCaption: 'Long walks, shared snacks, and every good boy.',
     note: 'Loyal & cheerful, the heart of the group',
-    image: '/golden.jpg',
-    sprite: '/sprites/golden.svg',
+    image: '/portraits/golden-sm.jpg',
+    thumb: '/portraits/golden-md.jpg',
+    photo: '/portraits/golden.jpg',
     accent: '#E5B77B',
     gradient: 'linear-gradient(145deg, #E5B77B 0%, #C08F4F 52%, #7A5530 100%)',
     wash: { from: '#E8CA9B', via: '#CE9F63', to: '#8A6136' },
@@ -85,8 +90,9 @@ export const characters: Character[] = [
     frontCap: 'Cat, 2026',
     backCaption: 'Quiet corners and the best seat in the house.',
     note: 'Wise & mysterious, secret keeper',
-    image: '/cat.jpg',
-    sprite: '/sprites/cat.svg',
+    image: '/portraits/cat-sm.jpg',
+    thumb: '/portraits/cat-md.jpg',
+    photo: '/portraits/cat.jpg',
     accent: '#B18CD9',
     gradient: 'linear-gradient(145deg, #B18CD9 0%, #8663B0 52%, #4A3468 100%)',
     wash: { from: '#C6AEDF', via: '#9573BE', to: '#5B4285' },

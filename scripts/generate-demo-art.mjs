@@ -44,98 +44,16 @@ const grain = (w, h, o = 0.05) =>
  * Characters
  * ------------------------------------------------------------------ */
 
+// The four portraits are real photographs in public/portraits/, generated
+// from the originals with tools/make-portraits.py. The colours below are not
+// used by them: only the group photo on the polaroid back reads this palette,
+// so it keeps the same fur tones the friends had when they were drawn.
 const PAL = {
-  bunny: { bg1: '#FBE4E8', bg2: '#EEC0CA', fur: '#FFFDF8', inner: '#F6C3CB', muzzle: '#FBE9EC', accent: '#E88B99' },
-  fox: { bg1: '#FBE0CC', bg2: '#F0BE96', fur: '#E8945A', inner: '#F8CDA9', muzzle: '#FFF3E6', accent: '#E87A35' },
-  golden: { bg1: '#FBEED2', bg2: '#EED3A0', fur: '#EBC98F', inner: '#DDB877', muzzle: '#FFF7E4', accent: '#E5B77B' },
-  cat: { bg1: '#EDE3F8', bg2: '#D3C0EE', fur: '#C9AEE8', inner: '#E4D2F7', muzzle: '#F7F1FD', accent: '#B18CD9' },
+  bunny: { fur: '#FFFDF8', inner: '#F6C3CB', accent: '#E88B99' },
+  fox: { fur: '#E8945A', inner: '#F8CDA9', accent: '#E87A35' },
+  golden: { fur: '#EBC98F', inner: '#DDB877', accent: '#E5B77B' },
+  cat: { fur: '#C9AEE8', inner: '#E4D2F7', accent: '#B18CD9' },
 }
-
-/** Ears, drawn around a head centred at (400, 404) with r ~ 150. */
-const EARS = {
-  bunny: (c) => `
-    <ellipse cx="322" cy="196" rx="41" ry="124" transform="rotate(-9 322 196)" fill="${c.fur}"/>
-    <ellipse cx="478" cy="196" rx="41" ry="124" transform="rotate(9 478 196)" fill="${c.fur}"/>
-    <ellipse cx="322" cy="208" rx="19" ry="88" transform="rotate(-9 322 208)" fill="${c.inner}" stroke="none"/>
-    <ellipse cx="478" cy="208" rx="19" ry="88" transform="rotate(9 478 208)" fill="${c.inner}" stroke="none"/>`,
-  fox: (c) => `
-    <path d="M282 330 L300 158 L404 268 Z" fill="${c.fur}"/>
-    <path d="M518 330 L500 158 L396 268 Z" fill="${c.fur}"/>
-    <path d="M306 300 L316 206 L368 264 Z" fill="${c.inner}" stroke="none"/>
-    <path d="M494 300 L484 206 L432 264 Z" fill="${c.inner}" stroke="none"/>`,
-  golden: (c) => `
-    <ellipse cx="272" cy="392" rx="52" ry="104" transform="rotate(14 272 392)" fill="${c.fur}"/>
-    <ellipse cx="528" cy="392" rx="52" ry="104" transform="rotate(-14 528 392)" fill="${c.fur}"/>
-    <ellipse cx="272" cy="404" rx="24" ry="66" transform="rotate(14 272 404)" fill="${c.inner}" stroke="none"/>
-    <ellipse cx="528" cy="404" rx="24" ry="66" transform="rotate(-14 528 404)" fill="${c.inner}" stroke="none"/>`,
-  cat: (c) => `
-    <path d="M286 336 L296 176 L400 274 Z" fill="${c.fur}"/>
-    <path d="M514 336 L504 176 L400 274 Z" fill="${c.fur}"/>
-    <path d="M308 306 L314 220 L366 268 Z" fill="${c.inner}" stroke="none"/>
-    <path d="M492 306 L486 220 L434 268 Z" fill="${c.inner}" stroke="none"/>`,
-}
-
-/** A small prop that tells the four friends apart at a glance. */
-const PROP = {
-  bunny: () => `
-    <path d="M312 148 q-26 -30 4 -46 q30 -16 40 12 q-30 8 -44 34 Z" fill="#E88B99"/>
-    <circle cx="330" cy="126" r="9" fill="#E88B99"/>`,
-  fox: () => `
-    <path d="M268 596 q132 46 264 0 l-18 62 q-114 34 -228 0 Z" fill="#E87A35" stroke="none"/>
-    <path d="M268 596 q132 46 264 0" fill="none"/>`,
-  golden: () => `
-    <path d="M300 590 q100 40 200 0 l-14 54 q-86 30 -172 0 Z" fill="#D9A25E" stroke="none"/>`,
-  cat: () => `
-    <path d="M300 586 q100 30 200 0" fill="none"/>
-    <circle cx="400" cy="608" r="16" fill="#E5B77B" stroke="none"/>
-    <path d="M388 600 h24" stroke-width="3"/>`,
-}
-
-function portrait(id) {
-  const c = PAL[id]
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.6" y2="1">
-      <stop offset="0" stop-color="${c.bg1}"/>
-      <stop offset="1" stop-color="${c.bg2}"/>
-    </linearGradient>
-    <radialGradient id="halo" cx="0.5" cy="0.4" r="0.58">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.9"/>
-      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
-    </radialGradient>
-    ${DEFS}
-  </defs>
-  <rect width="800" height="800" fill="url(#bg)"/>
-  <rect width="800" height="800" fill="url(#halo)"/>
-
-  <g filter="url(#rough)" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-    <!-- shoulders -->
-    <path d="M212 800 q0 -186 188 -186 t188 186 Z" fill="${c.fur}"/>
-    ${EARS[id](c)}
-    <ellipse cx="400" cy="404" rx="152" ry="142" fill="${c.fur}"/>
-    <ellipse cx="400" cy="466" rx="68" ry="50" fill="${c.muzzle}" stroke="none"/>
-    ${PROP[id]()}
-  </g>
-
-  <g stroke="${INK}" stroke-linecap="round">
-    <ellipse cx="352" cy="392" rx="15" ry="18" fill="${INK}" stroke="none"/>
-    <ellipse cx="448" cy="392" rx="15" ry="18" fill="${INK}" stroke="none"/>
-    <circle cx="357" cy="386" r="5" fill="#FFFFFF" stroke="none"/>
-    <circle cx="453" cy="386" r="5" fill="#FFFFFF" stroke="none"/>
-    <path d="M400 434 q-16 10 -16 18 q0 10 16 10 q16 0 16 -10 q0 -8 -16 -18 Z" fill="${INK}" stroke="none"/>
-    <path d="M400 462 v14" stroke-width="4"/>
-    <path d="M400 476 q-20 20 -38 4" fill="none" stroke-width="4"/>
-    <path d="M400 476 q20 20 38 4" fill="none" stroke-width="4"/>
-    <ellipse cx="300" cy="452" rx="26" ry="16" fill="${c.accent}" opacity="0.35" stroke="none"/>
-    <ellipse cx="500" cy="452" rx="26" ry="16" fill="${c.accent}" opacity="0.35" stroke="none"/>
-    <path d="M232 386 q-34 -12 -46 -34" fill="none" stroke-width="4" opacity="0.5"/>
-    <path d="M568 386 q34 -12 46 -34" fill="none" stroke-width="4" opacity="0.5"/>
-  </g>
-  ${grain(800, 800)}
-</svg>`
-}
-
-for (const id of Object.keys(PAL)) write(`sprites/${id}.svg`, portrait(id))
 
 /* ------------------------------------------------------------------ *
  * Group photo — the back of every polaroid
