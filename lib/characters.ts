@@ -59,7 +59,7 @@ export const characters: Character[] = [
     sprite: '/sprites/fox.svg',
     accent: '#E87A35',
     gradient: 'linear-gradient(145deg, #E87A35 0%, #B8532A 52%, #6E331F 100%)',
-    wash: { from: '#F8D2B4', via: '#E2905C', to: '#8A4426' },
+    wash: { from: '#EFA877', via: '#D07E48', to: '#8A4426' },
   },
   {
     id: 'golden',
@@ -74,7 +74,7 @@ export const characters: Character[] = [
     sprite: '/sprites/golden.svg',
     accent: '#E5B77B',
     gradient: 'linear-gradient(145deg, #E5B77B 0%, #C08F4F 52%, #7A5530 100%)',
-    wash: { from: '#F6E1BC', via: '#DDB377', to: '#8A6136' },
+    wash: { from: '#E8CA9B', via: '#CE9F63', to: '#8A6136' },
   },
   {
     id: 'cat',
@@ -89,7 +89,7 @@ export const characters: Character[] = [
     sprite: '/sprites/cat.svg',
     accent: '#B18CD9',
     gradient: 'linear-gradient(145deg, #B18CD9 0%, #8663B0 52%, #4A3468 100%)',
-    wash: { from: '#DCC9F0', via: '#A98BD2', to: '#5B4285' },
+    wash: { from: '#C6AEDF', via: '#9573BE', to: '#5B4285' },
   },
 ]
 

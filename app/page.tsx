@@ -30,7 +30,15 @@ import { cn } from '@/lib/utils'
 
 const TOTAL = characters.length
 const LEAVE_MS = 470
-const TURN_LOCK_MS = 620
+/** One gesture = one slide. The lock outlasts the 720ms slide transition so a
+ *  flick (or the momentum tail of a trackpad) can never double-advance. */
+const TURN_LOCK_MS = 800
+/** Accumulated vertical wheel distance that counts as one deliberate scroll. */
+const WHEEL_STEP = 36
+/** A pause longer than this starts a fresh wheel gesture. */
+const WHEEL_GESTURE_GAP_MS = 180
+/** Vertical swipe distance that counts as one deliberate swipe. */
+const SWIPE_STEP_PX = 56
 
 type SlideMode = 'still' | 'leave'
 
@@ -61,12 +69,18 @@ function SlideLayer({
     <div className="absolute inset-0" aria-hidden={leaving ? 'true' : undefined}>
       {!leaving && (
         <div className="animate-fade absolute top-[11%] left-[7%] w-[74%] lg:top-[23%] lg:w-[24vw] lg:max-w-[330px]">
-          <h1 className="font-handwriting text-[9vw] leading-[0.9] text-[color:var(--ink)] lg:text-[clamp(2.5rem,4.4vw,4rem)]">
-            {character.name}
-          </h1>
-          <p className="mt-2.5 max-w-[60vw] text-[12.5px] leading-[1.55] text-[color:var(--ink-muted)] lg:mt-3.5 lg:max-w-[30ch] lg:text-[13px]">
-            {character.body}
-          </p>
+          <div className="ink-scrim">
+            <h1 className="font-handwriting text-[9vw] leading-[0.9] text-[color:var(--ink)] lg:text-[clamp(2.5rem,4.4vw,4rem)]">
+              {character.name}
+            </h1>
+          </div>
+          {/* The body copy gets its own scrim so the soft dark shape hugs the
+              two lines of small type instead of trailing off the headline. */}
+          <div className="ink-scrim ink-scrim--body mt-2.5 lg:mt-3.5">
+            <p className="max-w-[60vw] text-[12.5px] leading-[1.55] text-[color:var(--ink-strong)] lg:max-w-[30ch] lg:text-[13px]">
+              {character.body}
+            </p>
+          </div>
         </div>
       )}
 
@@ -103,7 +117,7 @@ function SlideLayer({
 
       {!leaving && (
         <div className="animate-fade absolute right-[7%] bottom-[15%] flex items-center gap-3 lg:top-[41%] lg:right-[7%] lg:bottom-auto lg:gap-4">
-          <div className="text-right">
+          <div className="ink-scrim ink-scrim--right text-right">
             <span className="sr-only">
               Slide {index + 1} of {TOTAL}: {character.name}
             </span>
@@ -256,7 +270,13 @@ function Chrome({
 export default function DeckPage() {
   const [current, setCurrent] = useState(0)
   const [leaving, setLeaving] = useState<number | null>(null)
-  const [flip, setFlip] = useState<Record<number, boolean>>({ 1: true, 3: true })
+  /**
+   * Flip belongs to the slide that is on screen, not to the deck. Every slide
+   * change hands the current face to the outgoing copy and starts the incoming
+   * slide portrait, so a flip can never leak forward.
+   */
+  const [flipped, setFlipped] = useState(false)
+  const [leavingFlip, setLeavingFlip] = useState(false)
   const [target, setTarget] = useState<PanelTarget | null>(null)
   const [lastFriend, setLastFriend] = useState<CharacterId>('bunny')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -264,6 +284,7 @@ export default function DeckPage() {
   const [calm, setCalm] = useState(false)
 
   const currentRef = useRef(0)
+  const flipRef = useRef(false)
   const leaveTimer = useRef<number | undefined>(undefined)
   const ringRef = useRef<HTMLDivElement | null>(null)
   const openerRef = useRef<HTMLElement | null>(null)
@@ -277,16 +298,30 @@ export default function DeckPage() {
 
   /* -- navigation ---------------------------------------------------------- */
 
+  /** Only the on-screen slide can be flipped, and only ever one gesture back. */
+  const toggleFlip = useCallback(() => {
+    flipRef.current = !flipRef.current
+    setFlipped(flipRef.current)
+  }, [])
+
   const goTo = useCallback((next: number) => {
     const from = currentRef.current
     const to = ((next % TOTAL) + TOTAL) % TOTAL
     if (to === from) return
 
+    // Hand the current face to the outgoing copy, then start the new slide
+    // face-up. Nothing about the card carries across a slide change.
+    setLeavingFlip(flipRef.current)
+    flipRef.current = false
+    setFlipped(false)
     setLeaving(from)
     setCurrent(to)
     currentRef.current = to
     window.clearTimeout(leaveTimer.current)
-    leaveTimer.current = window.setTimeout(() => setLeaving(null), LEAVE_MS)
+    leaveTimer.current = window.setTimeout(() => {
+      setLeaving(null)
+      setLeavingFlip(false)
+    }, LEAVE_MS)
   }, [])
 
   const step = useCallback(
@@ -299,6 +334,13 @@ export default function DeckPage() {
   // Wheel, swipe and arrow keys turn the deck — but never a form or a list.
   useEffect(() => {
     let lock = 0
+    /** Vertical distance banked in the current gesture. */
+    let wheelTotal = 0
+    /** Direction of the gesture, so a reversal starts clean. */
+    let wheelSign = 0
+    let wheelAt = 0
+    /** False once this gesture has already turned a page. */
+    let wheelArmed = true
 
     const guarded = (node: EventTarget | null) => {
       const element = node instanceof Element ? node : null
@@ -322,9 +364,28 @@ export default function DeckPage() {
 
     const onWheel = (event: WheelEvent) => {
       if (guarded(event.target)) return
-      const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX
-      if (Math.abs(delta) < 8) return
-      turn(delta > 0 ? 1 : -1)
+      // Only vertical intent turns the page. Horizontal trackpad swipes and
+      // shift-scroll are ignored instead of being read as "next slide".
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+
+      const now = Date.now()
+      const sign = event.deltaY > 0 ? 1 : -1
+      // A pause, or a change of direction, starts a fresh gesture.
+      if (now - wheelAt > WHEEL_GESTURE_GAP_MS || sign !== wheelSign) {
+        wheelTotal = 0
+        wheelSign = sign
+        wheelArmed = true
+      }
+      wheelAt = now
+      if (!wheelArmed) return
+
+      wheelTotal += event.deltaY
+      if (Math.abs(wheelTotal) < WHEEL_STEP) return
+
+      // This gesture is spent: the rest of the flick's momentum is swallowed.
+      wheelArmed = false
+      wheelTotal = 0
+      turn(sign)
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -340,11 +401,14 @@ export default function DeckPage() {
     let startX = 0
     let startY = 0
     let tracking = false
-    let fromCard = false
+    let fromControls = false
 
     const onTouchStart = (event: TouchEvent) => {
       const node = event.target instanceof Element ? event.target : null
-      fromCard = Boolean(node?.closest('[data-polaroid]'))
+      // Anything inside a dialog, a form or the sheet belongs to that surface.
+      fromControls = Boolean(
+        node?.closest('[role="dialog"], input, textarea, select'),
+      )
       tracking = !guarded(event.target) && event.touches.length === 1
       if (!tracking) return
       startX = event.touches[0].clientX
@@ -354,17 +418,16 @@ export default function DeckPage() {
     const onTouchEnd = (event: TouchEvent) => {
       if (!tracking) return
       tracking = false
+      if (fromControls) return
       const touch = event.changedTouches[0]
       if (!touch) return
+      // Swipes are vertical-only. A sideways drag — on the polaroid or anywhere
+      // else — is a flip or a stray gesture, never a slide change.
       const dx = touch.clientX - startX
       const dy = touch.clientY - startY
-      const horizontal = Math.abs(dx) > Math.abs(dy)
-      // A sideways drag that begins on the polaroid belongs to the card: that
-      // is how you flip it. Vertical drags still turn the deck.
-      if (horizontal && fromCard) return
-      const distance = horizontal ? dx : dy
-      if (Math.abs(distance) < 46) return
-      turn(horizontal ? (distance < 0 ? 1 : -1) : distance < 0 ? 1 : -1)
+      if (Math.abs(dy) <= Math.abs(dx)) return
+      if (Math.abs(dy) < SWIPE_STEP_PX) return
+      turn(dy < 0 ? 1 : -1)
     }
 
     window.addEventListener('wheel', onWheel, { passive: true })
@@ -510,7 +573,7 @@ export default function DeckPage() {
             character={characters[leaving]}
             index={leaving}
             mode="leave"
-            flipped={Boolean(flip[leaving])}
+            flipped={leavingFlip}
             onFlip={() => undefined}
             onOpenList={() => undefined}
           />
@@ -520,8 +583,8 @@ export default function DeckPage() {
           character={character}
           index={current}
           mode="still"
-          flipped={Boolean(flip[current])}
-          onFlip={() => setFlip((prev) => ({ ...prev, [current]: !prev[current] }))}
+          flipped={flipped}
+          onFlip={toggleFlip}
           onOpenList={(opener) => openPanel({ kind: 'character', id: character.id }, opener)}
         />
       </div>
@@ -563,6 +626,17 @@ export default function DeckPage() {
             />
           )}
         </GlassSheet>
+      )}
+
+      {/* Click-catcher for the floating desktop list. It sits under the panel
+          (z-40) and the fixed chrome (z-40) but over the slide, so tapping the
+          headline or the wash behind the list closes it — same as the sheet. */}
+      {!isCompact && target && (
+        <div
+          aria-hidden="true"
+          onClick={closePanel}
+          className="animate-fade fixed inset-0 z-30 hidden cursor-default lg:block"
+        />
       )}
 
       {!isCompact && target && (

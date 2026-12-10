@@ -1,8 +1,8 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
-import { ArrowLeft, Plus, RefreshCw, X } from 'lucide-react'
+import { ArrowLeft, Check, Plus, RefreshCw, X } from 'lucide-react'
 
 import { AddForm, type NewItemInput } from '@/components/liquid/add-form'
 import { ItemRow } from '@/components/liquid/item-row'
@@ -29,7 +29,7 @@ type PanelBodyProps = {
   layout: 'sheet' | 'card'
   /** Swaps the panel between the shared travels list and a friend's gifts. */
   onSwitchList: (to: ListTab) => void
-  /** Only the list's owner may add or remove; everyone else reads along. */
+  /** Every friend's list is editable; this flag keeps the read-only path alive. */
   canEdit: boolean
 }
 
@@ -67,11 +67,14 @@ export function PanelBody({
         gradient: character!.gradient,
         image: character!.image,
         eyebrow: 'Personal list',
-        ownership: canEdit ? 'This one is yours to edit' : 'Only they can edit it',
+        ownership: canEdit ? 'Open to everyone here' : 'Only they can edit it',
       }
 
   const [filter, setFilter] = useState('all')
   const [adding, setAdding] = useState(false)
+  const [saved, setSaved] = useState<string | null>(null)
+  const savedTimer = useRef<number | undefined>(undefined)
+  const listRef = useRef<HTMLDivElement | null>(null)
 
   const options = useMemo(() => filterOptionsFor(tab), [tab])
   const items = state.items as unknown as WishlistItem[]
@@ -83,13 +86,32 @@ export function PanelBody({
     return filterItems(scoped, tab, filter)
   }, [items, tab, filter])
 
+  useEffect(() => () => window.clearTimeout(savedTimer.current), [])
+
+  // Opening the form scrolls it fully into view, so the last field row is never
+  // parked behind the sticky footer bar.
+  useEffect(() => {
+    if (!adding) return
+    const list = listRef.current
+    if (!list) return
+    const frame = window.requestAnimationFrame(() => {
+      list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [adding])
+
   async function handleAdd(input: NewItemInput) {
+    const name = input.item_name.trim()
     const ok = await state.addItem(input)
-    if (ok) setAdding(false)
+    if (!ok) return
+    setAdding(false)
+    setSaved(`${name} saved`)
+    window.clearTimeout(savedTimer.current)
+    savedTimer.current = window.setTimeout(() => setSaved(null), 2600)
   }
 
   return (
-    <div className="flex max-h-full min-h-0 flex-col">
+    <div className="flex h-full max-h-full min-h-0 flex-col">
       {/* ------------------------------- header ------------------------------- */}
       <div className="shrink-0 px-5 pt-1 pb-3 sm:px-7 sm:pt-2">
         <div className={cn('flex items-start gap-3', layout === 'sheet' && 'pt-1')}>
@@ -104,7 +126,7 @@ export function PanelBody({
             <p className="text-[10px] font-bold tracking-[0.16em] text-[color:var(--ink-muted)] uppercase">
               {identity.eyebrow}
             </p>
-            <h2 className="t-headline mt-0.5 truncate text-[color:var(--ink-strong)]">
+            <h2 className="t-headline mt-0.5 text-balance text-[color:var(--ink-strong)]">
               {identity.heading}
             </h2>
           </div>
@@ -190,10 +212,10 @@ export function PanelBody({
         </div>
 
         {/* ------------------------------ filters ----------------------------- */}
-        <div
-          key={`filters-${tab}`}
-          className="animate-rise -mx-1 mt-2.5 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
+        {/* Chips wrap instead of scrolling sideways: at a narrow panel width a
+            hidden-overflow row cut the last chip in half with nothing to hint
+            that it scrolled. */}
+        <div key={`filters-${tab}`} className="animate-rise mt-2.5 flex flex-wrap gap-1.5">
           {options.map((option) => {
             const active = filter === option.value
             return (
@@ -203,7 +225,7 @@ export function PanelBody({
                 onClick={() => setFilter(option.value)}
                 aria-pressed={active}
                 className={cn(
-                  'h-11 shrink-0 rounded-full border px-3.5 text-[10px] font-bold tracking-[0.1em] uppercase transition-all duration-150',
+                  'h-9 rounded-full border px-3.5 text-[10px] font-bold tracking-[0.1em] whitespace-nowrap uppercase transition-all duration-150',
                   active
                     ? 'border-white/50 bg-white/22 text-[color:var(--ink-strong)]'
                     : 'border-white/16 text-[color:var(--ink-muted)] hover:border-white/30 hover:bg-white/8',
@@ -218,11 +240,12 @@ export function PanelBody({
 
       {/* -------------------------------- list -------------------------------- */}
       <div
+        ref={listRef}
         id="panel-list"
         role="tabpanel"
         aria-labelledby={isTravels ? 'panel-tab-travels' : 'panel-tab-gifts'}
         tabIndex={0}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 focus-visible:outline-2 focus-visible:outline-offset-[-2px] sm:px-7"
+        className="panel-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] sm:px-7"
       >
         {state.error && (
           <p
@@ -270,7 +293,7 @@ export function PanelBody({
         )}
 
         {adding && canEdit ? (
-          <div className="glass-card mt-3 rounded-2xl p-3.5">
+          <div data-add-card className="glass-card mt-3 rounded-2xl p-3.5">
             <div className="mb-1 flex items-center justify-between">
               <p className="text-[10px] font-bold tracking-[0.14em] text-[color:var(--ink-muted)] uppercase">
                 New {tab === 'travels' ? 'destination' : 'gift'}
@@ -291,6 +314,15 @@ export function PanelBody({
 
       {/* -------------------------------- footer ------------------------------- */}
       <div className="shrink-0 border-t border-white/12 px-5 py-3 sm:px-7">
+        {saved && (
+          <p
+            role="status"
+            className="animate-rise mb-2.5 flex items-center gap-1.5 rounded-xl border border-[rgba(211,222,196,0.45)] bg-[rgba(211,222,196,0.16)] px-3 py-2 text-[11px] leading-none font-semibold text-[color:var(--ink-strong)]"
+          >
+            <Check className="size-3.5 shrink-0" strokeWidth={3} aria-hidden="true" />
+            {saved}
+          </p>
+        )}
         {state.demo && (
           <p className="mb-2.5 flex items-center gap-1.5 text-[10px] font-bold tracking-[0.1em] text-[color:var(--ink-faint)] uppercase">
             <span className="size-1.5 rounded-full bg-[color:var(--golden-accent)]" aria-hidden="true" />
@@ -305,8 +337,14 @@ export function PanelBody({
               aria-expanded={adding}
               className="press flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[color:var(--ink)] text-[12px] font-bold tracking-[0.1em] text-[#3d202c] uppercase transition-opacity duration-150 hover:opacity-90"
             >
-              <Plus className="size-4" strokeWidth={2.6} aria-hidden="true" />
-              {adding ? 'Adding…' : `Add ${tab === 'travels' ? 'destination' : 'gift'}`}
+              {adding ? (
+                <X className="size-4" strokeWidth={2.6} aria-hidden="true" />
+              ) : (
+                <Plus className="size-4" strokeWidth={2.6} aria-hidden="true" />
+              )}
+              {adding
+                ? `Cancel new ${tab === 'travels' ? 'destination' : 'gift'}`
+                : `Add ${tab === 'travels' ? 'destination' : 'gift'}`}
             </button>
           ) : (
             <p className="flex h-12 flex-1 items-center justify-center rounded-full border border-white/16 px-4 text-center text-[10px] font-bold tracking-[0.1em] text-[color:var(--ink-muted)] uppercase">
