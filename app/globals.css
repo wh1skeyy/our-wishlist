@@ -425,6 +425,25 @@
     transform: rotateY(180deg);
   }
 
+  /* A tap on a touch card is not a flip, so it answers with a small nod that
+     says "pull me sideways" instead of silently doing nothing. */
+  .polaroid-inner.is-nudged {
+    animation: polaroid-nudge 560ms var(--ease-out-soft);
+  }
+
+  @keyframes polaroid-nudge {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    30% {
+      translate: -1.4% 0;
+    }
+    62% {
+      translate: 1.1% 0;
+    }
+  }
+
   .polaroid-face {
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;

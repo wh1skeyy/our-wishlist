@@ -22,6 +22,7 @@ import {
   type CharacterId,
 } from '@/lib/characters'
 import { useCompact } from '@/lib/use-compact'
+import { polaroidDragRecent } from '@/lib/polaroid-drag'
 import { useFriendCounts } from '@/lib/use-friend-counts'
 import { useWishlist } from '@/lib/use-wishlist'
 import { canEditList } from '@/lib/viewer'
@@ -419,6 +420,9 @@ export default function DeckPage() {
       if (!tracking) return
       tracking = false
       if (fromControls) return
+      // A card that was just pulled sideways owns that gesture, even if the
+      // finger wandered downwards before lifting.
+      if (polaroidDragRecent()) return
       const touch = event.changedTouches[0]
       if (!touch) return
       // Swipes are vertical-only. A sideways drag — on the polaroid or anywhere
@@ -785,8 +789,9 @@ export default function DeckPage() {
         <p className="mt-4 flex items-start gap-2 rounded-2xl border border-white/12 px-3 py-2.5 text-[11px] leading-relaxed text-[color:var(--ink-muted)]">
           <Sparkles aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
           <span>
-            Drag or tap the polaroid to turn it over — the group photo lives on the
-            back.
+            {isCompact
+              ? 'Drag the polaroid sideways — either way — to turn it over. The group photo lives on the back.'
+              : 'Click the polaroid to turn it over — the group photo lives on the back.'}
           </span>
         </p>
       </GlassDialog>
