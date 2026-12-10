@@ -19,7 +19,7 @@ const caveat = Caveat({
 })
 
 export const metadata: Metadata = {
-  title: 'Four of a Kind — Group Wishlist',
+  title: 'Four of a Kind',
   description:
     'Shared gift wishlists and travel plans for your close group of friends.',
   applicationName: 'Four of a Kind',

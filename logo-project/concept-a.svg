@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img">
+  <title>Four of a Kind — quatrefoil</title>
+  <!-- A - deep-cusp quatrefoil: four identical lobes, sharp notches on the diagonals -->
+  <path fill="#000" d="M169 87 C284 34 284 222 169 169 C222 284 34 284 87 169 C-28 222 -28 34 87 87 C34 -28 222 -28 169 87 Z"/>
+</svg>

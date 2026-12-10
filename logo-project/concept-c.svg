@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img">
+  <title>Four of a Kind</title>
+  <!-- C - the numeral four, chunky round-capped strokes, open counter -->
+  <g fill="none" stroke="#000" stroke-width="29" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M79 155 L168 47"/>
+    <path d="M58 155 H198"/>
+    <path d="M168 47 V209"/>
+  </g>
+</svg>

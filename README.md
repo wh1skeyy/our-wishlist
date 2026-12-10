@@ -1,4 +1,4 @@
-# 4 of a Kind - Group Wishlist App
+# Four of a Kind
 
 A cozy, hand-drawn inspired group wishlist app for tracking gifts and travel dreams with your 4 closest friends!
 

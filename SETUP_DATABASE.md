@@ -1,4 +1,4 @@
-# Database Setup - 4 of a Kind
+# Database Setup - Four of a Kind
 
 Everything the app needs from Supabase is **one table**: `public.wishlists`.
 There are no storage buckets, no Edge Functions, no RPCs, and no auth tables.

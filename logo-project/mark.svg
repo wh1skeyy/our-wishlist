@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img">
+  <title>Four of a Kind</title>
+  <!-- quatrefoil: reach 121.0, cusps 85.5 from the middle on the diagonals, notch 0.707 of reach -->
+  <path fill="#000" d="M188.48 67.52 C269.12 67.52 269.12 188.48 188.48 188.48 C188.48 269.12 67.52 269.12 67.52 188.48 C-13.12 188.48 -13.12 67.52 67.52 67.52 C67.52 -13.12 188.48 -13.12 188.48 67.52Z"/>
+</svg>

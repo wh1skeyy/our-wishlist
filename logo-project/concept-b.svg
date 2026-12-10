@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img">
+  <title>Four of a Kind — hand</title>
+  <!-- B - a hand of four cards fanned from one pivot -->
+  <g fill="#000">
+    <rect x="95" y="70" width="66" height="120" rx="13" transform="rotate(-34 128 240)"/>
+    <rect x="95" y="70" width="66" height="120" rx="13" transform="rotate(-11.5 128 240)"/>
+    <rect x="95" y="70" width="66" height="120" rx="13" transform="rotate(11.5 128 240)"/>
+    <rect x="95" y="70" width="66" height="120" rx="13" transform="rotate(34 128 240)"/>
+  </g>
+</svg>
