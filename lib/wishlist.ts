@@ -85,17 +85,16 @@ export function formatDate(value?: string | null): string {
   })
 }
 
-/** Filter chips change depending on which list is being viewed. */
-export function filterOptionsFor(tab: ListTab): { value: string; label: string }[] {
-  if (tab === 'gifts') {
-    return [
-      { value: 'all', label: 'All' },
-      ...GIFT_PRIORITIES.map((p) => ({ value: p, label: prettyLabel(p) })),
-    ]
-  }
+/** Filter chips change depending on which list is being viewed. The chip text
+ *  is passed in so the panel can render it in the active language. */
+export function filterOptionsFor(
+  tab: ListTab,
+  label: (value: string) => string = prettyLabel,
+): { value: string; label: string }[] {
+  const values = tab === 'gifts' ? GIFT_PRIORITIES : TRAVEL_STATUSES
   return [
-    { value: 'all', label: 'All' },
-    ...TRAVEL_STATUSES.map((s) => ({ value: s, label: prettyLabel(s) })),
+    { value: 'all', label: label('all') },
+    ...values.map((value) => ({ value, label: label(value) })),
   ]
 }
 

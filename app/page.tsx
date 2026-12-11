@@ -22,6 +22,7 @@ import {
   type CharacterId,
 } from '@/lib/characters'
 import { useCompact } from '@/lib/use-compact'
+import { LOCALES, useI18n, type Locale } from '@/lib/i18n'
 import { polaroidDragRecent } from '@/lib/polaroid-drag'
 import { useFriendCounts } from '@/lib/use-friend-counts'
 import { useWishlist } from '@/lib/use-wishlist'
@@ -65,23 +66,19 @@ function SlideLayer({
   onOpenList,
 }: SlideLayerProps) {
   const leaving = mode === 'leave'
+  const { t } = useI18n()
+  const slide = t.slides[character.id]
 
   return (
     <div className="absolute inset-0" aria-hidden={leaving ? 'true' : undefined}>
       {!leaving && (
         <div className="animate-fade absolute top-[11%] left-[7%] w-[74%] lg:top-[23%] lg:w-[24vw] lg:max-w-[330px]">
-          <div className="ink-scrim">
-            <h1 className="font-handwriting text-[9vw] leading-[0.9] text-[color:var(--ink)] lg:text-[clamp(2.5rem,4.4vw,4rem)]">
-              {character.name}
-            </h1>
-          </div>
-          {/* The body copy gets its own scrim so the soft dark shape hugs the
-              two lines of small type instead of trailing off the headline. */}
-          <div className="ink-scrim ink-scrim--body mt-2.5 lg:mt-3.5">
-            <p className="max-w-[60vw] text-[12.5px] leading-[1.55] text-[color:var(--ink-strong)] lg:max-w-[30ch] lg:text-[13px]">
-              {character.body}
-            </p>
-          </div>
+          <h1 className="font-handwriting text-[9vw] leading-[0.9] text-[color:var(--ink)] lg:text-[clamp(2.5rem,4.4vw,4rem)]">
+            {slide.name}
+          </h1>
+          <p className="mt-2.5 max-w-[60vw] text-[12.5px] leading-[1.55] text-[color:var(--ink-strong)] lg:mt-3.5 lg:max-w-[30ch] lg:text-[13px]">
+            {slide.body}
+          </p>
         </div>
       )}
 
@@ -104,7 +101,7 @@ function SlideLayer({
             <button
               type="button"
               onClick={(event) => onOpenList(event.currentTarget)}
-              aria-label={`Open ${character.name}\u2019s wishlist`}
+              aria-label={t.chrome.openWishlist(slide.name)}
               className="press pointer-events-auto absolute right-[2%] bottom-[2%] grid size-[15vw] max-h-[122px] max-w-[122px] translate-x-[32%] translate-y-[32%] place-items-center rounded-full border border-white/45 text-[#3a2029] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_14px_34px_-10px_rgba(24,10,18,0.55)] backdrop-blur-xl backdrop-saturate-150 lg:size-[5vw] lg:max-h-[76px] lg:max-w-[76px]"
               style={{
                 background: `color-mix(in srgb, ${character.accent} 66%, rgba(255,255,255,0.2))`,
@@ -118,15 +115,13 @@ function SlideLayer({
 
       {!leaving && (
         <div className="animate-fade absolute right-[7%] bottom-[15%] flex items-center gap-3 lg:top-[41%] lg:right-[7%] lg:bottom-auto lg:gap-4">
-          <div className="ink-scrim ink-scrim--right text-right">
-            <span className="sr-only">
-              Slide {index + 1} of {TOTAL}: {character.name}
-            </span>
+          <div className="text-right">
+            <span className="sr-only">{t.chrome.slideStatus(index + 1, TOTAL, slide.name)}</span>
             <p
               aria-hidden="true"
-              className="max-w-[52vw] font-handwriting text-[15px] leading-[1.25] text-[color:var(--ink-muted)] lg:max-w-[15ch] lg:text-[17px]"
+              className="max-w-[52vw] font-handwriting text-[15px] leading-[1.25] text-[color:var(--ink)] lg:max-w-[15ch] lg:text-[17px]"
             >
-              {character.caption.map((line, i) => (
+              {slide.caption.map((line, i) => (
                 <span key={i} className="block">
                   {line}
                 </span>
@@ -166,6 +161,50 @@ type ChromeProps = {
   menuRef: RefObject<HTMLButtonElement | null>
 }
 
+/**
+ * EN | VN, as a real two-state segmented control in the glass pill. It only
+ * costs a few pixels more than the old static `EN` label, so the header still
+ * fits on a 390px phone without wrapping.
+ */
+function LanguagePill({
+  locale,
+  onSelect,
+}: {
+  locale: Locale
+  onSelect: (next: Locale) => void
+}) {
+  const { t } = useI18n()
+  return (
+    <div
+      role="group"
+      aria-label={t.chrome.language}
+      className="flex h-9 items-center gap-0.5 rounded-full border border-white/15 p-0.5"
+    >
+      {LOCALES.map((option) => {
+        const active = option === locale
+        return (
+          <button
+            key={option}
+            type="button"
+            lang={option}
+            onClick={() => onSelect(option)}
+            aria-pressed={active}
+            aria-label={t.chrome.localeName[option]}
+            className={cn(
+              'press grid h-8 min-w-8 place-items-center rounded-full px-1.5 text-[9px] font-bold tracking-[0.1em] uppercase transition-colors duration-150',
+              active
+                ? 'bg-white/85 text-[#3d202c]'
+                : 'text-[color:var(--ink-faint)] hover:text-[color:var(--ink)]',
+            )}
+          >
+            {option}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 function Chrome({
   calm,
   onCalm,
@@ -176,6 +215,8 @@ function Chrome({
   onTravels,
   menuRef,
 }: ChromeProps) {
+  const { t, locale, setLocale } = useI18n()
+
   return (
     <>
       <header className="pointer-events-none fixed inset-x-0 top-0 z-40 grid grid-cols-[auto_1fr] items-center gap-2 px-[5%] pt-[4%] lg:px-[3%] lg:pt-[2.4%]">
@@ -184,7 +225,7 @@ function Chrome({
           type="button"
           data-deck-menu
           onClick={onMenu}
-          aria-label="Open menu"
+          aria-label={t.chrome.openMenu}
           className="glass press pointer-events-auto grid size-12 place-items-center rounded-full lg:size-[52px]"
         >
           <span aria-hidden="true" className="flex flex-col items-end gap-[4px]">
@@ -200,16 +241,14 @@ function Chrome({
             onClick={onFriends}
             className="press h-9 rounded-full px-3 text-[10px] font-bold tracking-[0.16em] text-[color:var(--ink)] uppercase"
           >
-            All friends
+            {t.chrome.allFriends}
           </button>
-          <span className="px-1 text-[10px] font-bold tracking-[0.14em] text-[color:var(--ink-faint)]">
-            EN
-          </span>
+          <LanguagePill locale={locale} onSelect={setLocale} />
           <button
             type="button"
             onClick={onCalm}
             aria-pressed={calm}
-            aria-label={calm ? 'Resume ambient motion' : 'Calm the ambient motion'}
+            aria-label={calm ? t.chrome.calmOff : t.chrome.calmOn}
             className="press grid size-9 place-items-center rounded-full text-[color:var(--ink)]"
           >
             <span aria-hidden="true" className="flex items-end gap-[2.5px]">
@@ -230,8 +269,9 @@ function Chrome({
 
       <button
         type="button"
+        data-deck-next
         onClick={onNext}
-        aria-label="Next slide"
+        aria-label={t.chrome.nextSlide}
         className="glass press pointer-events-auto fixed bottom-[4.5%] left-1/2 z-40 flex h-12 w-8 -translate-x-1/2 flex-col items-center rounded-full pt-2.5"
       >
         <span
@@ -246,19 +286,19 @@ function Chrome({
           onClick={(event) => onGifts(event.currentTarget)}
           className="glass press-tall h-11 rounded-full px-5 text-[10px] font-bold tracking-[0.16em] text-[color:var(--ink)] uppercase"
         >
-          Gifts
+          {t.chrome.gifts}
         </button>
         <button
           type="button"
           onClick={(event) => onTravels(event.currentTarget)}
           className="glass press-tall h-11 rounded-full px-5 text-[10px] font-bold tracking-[0.16em] text-[color:var(--ink)] uppercase"
         >
-          Travels
+          {t.chrome.travels}
         </button>
       </div>
 
       <p className="pointer-events-none fixed right-[3%] bottom-[4.6%] z-40 hidden text-[9px] font-bold tracking-[0.22em] text-[color:var(--ink-faint)] uppercase lg:block">
-        Made by wh1skeyy
+        {t.chrome.madeBy}
       </p>
     </>
   )
@@ -292,6 +332,7 @@ export default function DeckPage() {
   const menuRef = useRef<HTMLButtonElement | null>(null)
 
   const isCompact = useCompact()
+  const { t } = useI18n()
   const wishlist = useWishlist(target)
   const counts = useFriendCounts()
 
@@ -347,7 +388,7 @@ export default function DeckPage() {
       const element = node instanceof Element ? node : null
       if (
         element?.closest(
-          '[role="dialog"], input, textarea, select, [aria-label="Next slide"]',
+          '[role="dialog"], input, textarea, select, [data-deck-next]',
         )
       ) {
         return true
@@ -542,10 +583,10 @@ export default function DeckPage() {
 
   const sheetLabel =
     target?.kind === 'travels'
-      ? 'Our travels'
+      ? t.panel.travelsHeading
       : target?.kind === 'character'
-        ? `${charactersById[target.id].name}\u2019s wishlist`
-        : 'Wishlist'
+        ? t.panel.characterWishlist(t.slides[target.id].name)
+        : t.panel.wishlistName
 
   /* -- render -------------------------------------------------------------- */
 
@@ -607,7 +648,7 @@ export default function DeckPage() {
       <div ref={ringRef} className="cursor-ring" aria-hidden="true" />
 
       <p aria-live="polite" className="sr-only">
-        Slide {current + 1} of {TOTAL}: {character.name}
+        {t.chrome.slideStatus(current + 1, TOTAL, t.slides[character.id].name)}
       </p>
 
       {/* wishlist — sheet on phones, floating panel on desktop */}
@@ -665,12 +706,13 @@ export default function DeckPage() {
       <GlassDialog
         open={friendsOpen}
         onOpenChange={setFriendsOpen}
-        title="All friends"
-        description="Four lists in one place. Tap a polaroid to walk over."
+        title={t.dialogs.friendsTitle}
+        description={t.dialogs.friendsBody}
       >
         <div className="grid grid-cols-2 gap-3">
           {characters.map((friend, index) => {
             const count = counts?.[friend.id]
+            const copy = t.slides[friend.id]
             return (
               <button
                 key={friend.id}
@@ -692,17 +734,15 @@ export default function DeckPage() {
                     />
                   </span>
                   <span className="absolute inset-x-[5.7%] bottom-[4.5%] font-handwriting text-[12px] leading-none text-[#6b615c]">
-                    {friend.frontCap}
+                    {copy.frontCap}
                   </span>
                 </span>
                 <span className="glass-card block rounded-xl px-2.5 py-2">
                   <span className="block text-[12px] leading-tight font-bold text-[color:var(--ink)]">
-                    {friend.name}
+                    {copy.name}
                   </span>
                   <span className="mt-0.5 block text-[10px] leading-tight text-[color:var(--ink-muted)]">
-                    {count
-                      ? `${count.gifts} gifts \u00b7 ${count.travels} travels`
-                      : '\u00a0'}
+                    {count ? t.dialogs.counts(count.gifts, count.travels) : '\u00a0'}
                   </span>
                 </span>
               </button>
@@ -715,8 +755,8 @@ export default function DeckPage() {
       <GlassDialog
         open={menuOpen}
         onOpenChange={setMenuOpen}
-        title="Where to?"
-        description="Jump to a friend, or open the one list you all share."
+        title={t.dialogs.whereTitle}
+        description={t.dialogs.whereBody}
       >
         <ul className="space-y-1.5">
           {characters.map((friend, index) => (
@@ -737,14 +777,14 @@ export default function DeckPage() {
                   className="grid size-9 shrink-0 place-items-center rounded-full text-[12px] font-bold text-[#fbf7ee] ring-1 ring-white/25"
                   style={{ background: friend.gradient }}
                 >
-                  {friend.name.slice(0, 1)}
+                  {t.slides[friend.id].name.slice(0, 1)}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13px] leading-tight font-bold text-[color:var(--ink)]">
-                    {friend.name}
+                    {t.slides[friend.id].name}
                   </span>
                   <span className="block truncate text-[11px] text-[color:var(--ink-muted)]">
-                    {friend.tagline}
+                    {t.slides[friend.id].tagline}
                   </span>
                 </span>
                 <Heart
@@ -775,10 +815,10 @@ export default function DeckPage() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] leading-tight font-bold text-[color:var(--ink)]">
-                  Our travels
+                  {t.dialogs.groupList}
                 </span>
                 <span className="block truncate text-[11px] text-[color:var(--ink-muted)]">
-                  Where we go together
+                  {t.dialogs.groupListSub}
                 </span>
               </span>
               <ArrowRight aria-hidden="true" className="size-4 shrink-0 opacity-60" />
@@ -788,11 +828,7 @@ export default function DeckPage() {
 
         <p className="mt-4 flex items-start gap-2 rounded-2xl border border-white/12 px-3 py-2.5 text-[11px] leading-relaxed text-[color:var(--ink-muted)]">
           <Sparkles aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-          <span>
-            {isCompact
-              ? 'Drag the polaroid sideways — either way — to turn it over. The group photo lives on the back.'
-              : 'Click the polaroid to turn it over — the group photo lives on the back.'}
-          </span>
+          <span>{isCompact ? t.dialogs.hintTouch : t.dialogs.hintPointer}</span>
         </p>
       </GlassDialog>
     </div>

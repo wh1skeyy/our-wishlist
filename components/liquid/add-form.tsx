@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 
-import { GIFT_PRIORITIES, TRAVEL_STATUSES, prettyLabel, type ListTab } from '@/lib/wishlist'
+import { GIFT_PRIORITIES, TRAVEL_STATUSES, type ListTab } from '@/lib/wishlist'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
 
 export type NewItemInput = {
   item_name: string
@@ -37,6 +38,7 @@ type AddFormProps = {
 }
 
 export function AddForm({ tab, onSubmit, onCancel }: AddFormProps) {
+  const { t, label } = useI18n()
   const [form, setForm] = useState<NewItemInput>(EMPTY)
   const [saving, setSaving] = useState(false)
   const isTravel = tab === 'travels'
@@ -59,12 +61,12 @@ export function AddForm({ tab, onSubmit, onCancel }: AddFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="animate-rise mt-3 space-y-3">
-      <Field label={isTravel ? 'Where to?' : 'What would you love?'}>
+      <Field label={isTravel ? t.form.whereTo : t.form.whatLove}>
         <input
           autoFocus
           value={form.item_name}
           onChange={(e) => set('item_name', e.target.value)}
-          placeholder={isTravel ? 'Kyoto in spring' : 'A very soft blanket'}
+          placeholder={isTravel ? t.form.wherePlaceholder : t.form.whatPlaceholder}
           className={inputClass}
           required
         />
@@ -72,7 +74,7 @@ export function AddForm({ tab, onSubmit, onCancel }: AddFormProps) {
 
       {isTravel ? (
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Status">
+          <Field label={t.form.status}>
             <select
               value={form.status}
               onChange={(e) => set('status', e.target.value)}
@@ -80,12 +82,12 @@ export function AddForm({ tab, onSubmit, onCancel }: AddFormProps) {
             >
               {TRAVEL_STATUSES.map((s) => (
                 <option key={s} value={s} className="bg-[#2c1a22]">
-                  {prettyLabel(s)}
+                  {label(s)}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="When">
+          <Field label={t.form.when}>
             <input
               type="date"
               value={form.date_to_go}
@@ -93,26 +95,26 @@ export function AddForm({ tab, onSubmit, onCancel }: AddFormProps) {
               className={cn(inputClass, '[color-scheme:dark]')}
             />
           </Field>
-          <Field label="Budget">
+          <Field label={t.form.budget}>
             <input
               value={form.estimated_budget}
               onChange={(e) => set('estimated_budget', e.target.value)}
-              placeholder="$1,200"
+              placeholder={t.form.budgetPlaceholder}
               className={inputClass}
             />
           </Field>
-          <Field label="Vibe">
+          <Field label={t.form.vibe}>
             <input
               value={form.activity_tags}
               onChange={(e) => set('activity_tags', e.target.value)}
-              placeholder="food, hiking"
+              placeholder={t.form.vibePlaceholder}
               className={inputClass}
             />
           </Field>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Priority">
+          <Field label={t.form.priority}>
             <select
               value={form.priority}
               onChange={(e) => set('priority', e.target.value)}
@@ -120,12 +122,12 @@ export function AddForm({ tab, onSubmit, onCancel }: AddFormProps) {
             >
               {GIFT_PRIORITIES.map((p) => (
                 <option key={p} value={p} className="bg-[#2c1a22]">
-                  {prettyLabel(p)}
+                  {label(p)}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="Link">
+          <Field label={t.form.link}>
             <input
               type="url"
               value={form.link}
@@ -137,7 +139,7 @@ export function AddForm({ tab, onSubmit, onCancel }: AddFormProps) {
         </div>
       )}
 
-      <Field label="Image URL">
+      <Field label={t.form.imageUrl}>
         <input
           type="url"
           value={form.image_url}
@@ -147,12 +149,12 @@ export function AddForm({ tab, onSubmit, onCancel }: AddFormProps) {
         />
       </Field>
 
-      <Field label="Note">
+      <Field label={t.form.note}>
         <textarea
           value={form.note}
           onChange={(e) => set('note', e.target.value)}
           rows={2}
-          placeholder={isTravel ? 'Cherry blossoms, tiny cafés…' : 'Size, colour, or why you want it'}
+          placeholder={isTravel ? t.form.noteTravelPlaceholder : t.form.noteGiftPlaceholder}
           className={cn(inputClass, 'resize-none leading-relaxed')}
         />
       </Field>
@@ -163,14 +165,14 @@ export function AddForm({ tab, onSubmit, onCancel }: AddFormProps) {
           disabled={saving || !form.item_name.trim()}
           className="h-11 flex-1 rounded-full bg-[color:var(--ink)] px-5 text-[12px] font-bold tracking-[0.08em] text-[#3d202c] uppercase transition-opacity duration-150 hover:opacity-90 disabled:opacity-40"
         >
-          {saving ? 'Saving…' : 'Add to list'}
+          {saving ? t.form.saving : t.form.submit}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="h-11 rounded-full border border-white/25 px-5 text-[12px] font-bold tracking-[0.08em] text-[color:var(--ink-muted)] uppercase transition-colors duration-150 hover:bg-white/10 hover:text-[color:var(--ink)]"
         >
-          Cancel
+          {t.form.cancel}
         </button>
       </div>
     </form>

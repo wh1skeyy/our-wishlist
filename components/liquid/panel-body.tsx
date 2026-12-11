@@ -10,12 +10,12 @@ import { charactersById, type CharacterId } from '@/lib/characters'
 import {
   filterItems,
   filterOptionsFor,
-  prettyLabel,
   type ListTab,
   type PanelTarget,
   type WishlistItem,
 } from '@/lib/wishlist'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
 import type { WishlistState } from '@/lib/use-wishlist'
 
 export const TRAVELS_ACCENT = '#D3DEC4'
@@ -41,6 +41,7 @@ export function PanelBody({
   onSwitchList,
   canEdit,
 }: PanelBodyProps) {
+  const { t, label } = useI18n()
   const isTravels = target.kind === 'travels'
   const character =
     target.kind === 'character' ? charactersById[target.id as CharacterId] : null
@@ -50,24 +51,24 @@ export function PanelBody({
 
   const identity = isTravels
     ? {
-        name: 'Travels',
-        heading: 'Our travels',
-        tagline: 'Where we go together',
+        name: t.panel.travelsName,
+        heading: t.panel.travelsHeading,
+        tagline: t.panel.travelsTagline,
         accent: TRAVELS_ACCENT,
         gradient: TRAVELS_GRADIENT,
         image: '/portraits/golden-sm.jpg',
-        eyebrow: 'Shared list',
-        ownership: canEdit ? 'Anyone can add a stop' : 'Read only for now',
+        eyebrow: t.panel.sharedList,
+        ownership: canEdit ? t.panel.ownershipAnyone : t.panel.ownershipReadOnly,
       }
     : {
-        name: character!.name,
-        heading: `${character!.name}\u2019s wishlist`,
-        tagline: character!.tagline,
+        name: t.slides[character!.id].name,
+        heading: t.panel.characterWishlist(t.slides[character!.id].name),
+        tagline: t.slides[character!.id].tagline,
         accent: character!.accent,
         gradient: character!.gradient,
         image: character!.image,
-        eyebrow: 'Personal list',
-        ownership: canEdit ? 'Open to everyone here' : 'Only they can edit it',
+        eyebrow: t.panel.personalList,
+        ownership: canEdit ? t.panel.ownershipOpen : t.panel.ownershipOnlyThem,
       }
 
   const [filter, setFilter] = useState('all')
@@ -76,7 +77,7 @@ export function PanelBody({
   const savedTimer = useRef<number | undefined>(undefined)
   const listRef = useRef<HTMLDivElement | null>(null)
 
-  const options = useMemo(() => filterOptionsFor(tab), [tab])
+  const options = useMemo(() => filterOptionsFor(tab, label), [tab, label])
   const items = state.items as unknown as WishlistItem[]
 
   const visible = useMemo(() => {
@@ -105,7 +106,7 @@ export function PanelBody({
     const ok = await state.addItem(input)
     if (!ok) return
     setAdding(false)
-    setSaved(`${name} saved`)
+    setSaved(t.panel.saved(name))
     window.clearTimeout(savedTimer.current)
     savedTimer.current = window.setTimeout(() => setSaved(null), 2600)
   }
@@ -135,7 +136,7 @@ export function PanelBody({
             <button
               type="button"
               onClick={() => void state.refresh()}
-              aria-label="Refresh list"
+              aria-label={t.panel.refresh}
               className="grid size-11 place-items-center rounded-full text-[color:var(--ink-muted)] transition-colors duration-150 hover:bg-white/10 hover:text-[color:var(--ink-strong)]"
             >
               <RefreshCw
@@ -148,7 +149,7 @@ export function PanelBody({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Close panel"
+                aria-label={t.panel.closePanel}
                 className="grid size-11 place-items-center rounded-full text-[color:var(--ink-muted)] transition-colors duration-150 hover:bg-white/10 hover:text-[color:var(--ink-strong)]"
               >
                 <X className="size-4" aria-hidden="true" />
@@ -166,7 +167,7 @@ export function PanelBody({
         {/* ------------------------- shared / personal ------------------------- */}
         <div
           role="tablist"
-          aria-label="Which list"
+          aria-label={t.panel.whichList}
           className="glass-field relative mt-3 flex gap-1 rounded-full p-0.5"
         >
           {/* The white pill slides between the two tabs instead of snapping. */}
@@ -190,7 +191,7 @@ export function PanelBody({
                 : 'text-[color:var(--ink-muted)] hover:text-[color:var(--ink)]',
             )}
           >
-            Gifts
+            {t.panel.tabGifts}
           </button>
           <button
             role="tab"
@@ -207,7 +208,7 @@ export function PanelBody({
                 : 'text-[color:var(--ink-muted)] hover:text-[color:var(--ink)]',
             )}
           >
-            Travels
+            {t.panel.tabTravels}
           </button>
         </div>
 
@@ -275,8 +276,8 @@ export function PanelBody({
         ) : (
           <div key={`${tab}-${filter}`} className="swap-in">
             <p className="mb-2 text-[10px] font-bold tracking-[0.14em] text-[color:var(--ink-muted)] uppercase">
-              {visible.length} {visible.length === 1 ? 'wish' : 'wishes'}
-              {filter !== 'all' && ` · ${prettyLabel(filter)}`}
+              {t.panel.count(visible.length)}
+              {filter !== 'all' && ` \u00b7 ${label(filter)}`}
             </p>
             <ul className="space-y-2.5">
               {visible.map((item) => (
@@ -296,12 +297,12 @@ export function PanelBody({
           <div data-add-card className="glass-card mt-3 rounded-2xl p-3.5">
             <div className="mb-1 flex items-center justify-between">
               <p className="text-[10px] font-bold tracking-[0.14em] text-[color:var(--ink-muted)] uppercase">
-                New {tab === 'travels' ? 'destination' : 'gift'}
+                {tab === 'travels' ? t.panel.newDestination : t.panel.newGift}
               </p>
               <button
                 type="button"
                 onClick={() => setAdding(false)}
-                aria-label="Discard new item"
+                aria-label={t.panel.discard}
                 className="grid size-11 place-items-center rounded-full text-[color:var(--ink-muted)] hover:bg-white/10"
               >
                 <X className="size-3.5" aria-hidden="true" />
@@ -326,7 +327,7 @@ export function PanelBody({
         {state.demo && (
           <p className="mb-2.5 flex items-center gap-1.5 text-[10px] font-bold tracking-[0.1em] text-[color:var(--ink-faint)] uppercase">
             <span className="size-1.5 rounded-full bg-[color:var(--golden-accent)]" aria-hidden="true" />
-            Sample data — add Supabase keys to go live
+            {t.panel.demoNote}
           </p>
         )}
         <div className="flex items-center gap-2">
@@ -343,12 +344,16 @@ export function PanelBody({
                 <Plus className="size-4" strokeWidth={2.6} aria-hidden="true" />
               )}
               {adding
-                ? `Cancel new ${tab === 'travels' ? 'destination' : 'gift'}`
-                : `Add ${tab === 'travels' ? 'destination' : 'gift'}`}
+                ? tab === 'travels'
+                  ? t.panel.cancelNewDestination
+                  : t.panel.cancelNewGift
+                : tab === 'travels'
+                  ? t.panel.addDestination
+                  : t.panel.addGift}
             </button>
           ) : (
             <p className="flex h-12 flex-1 items-center justify-center rounded-full border border-white/16 px-4 text-center text-[10px] font-bold tracking-[0.1em] text-[color:var(--ink-muted)] uppercase">
-              Read only
+              {t.panel.readOnly}
             </p>
           )}
           {layout === 'sheet' && (
@@ -356,7 +361,7 @@ export function PanelBody({
               type="button"
               onClick={onClose}
               className="press grid h-12 w-12 place-items-center rounded-full border border-white/20 text-[color:var(--ink-muted)] transition-colors duration-150 hover:bg-white/10 hover:text-[color:var(--ink)]"
-              aria-label="Back to friends"
+              aria-label={t.panel.backToFriends}
             >
               <ArrowLeft className="size-4" aria-hidden="true" />
             </button>
@@ -380,22 +385,27 @@ function EmptyState({
   onReset: () => void
   onAdd: () => void
 }) {
+  const { t } = useI18n()
   return (
     <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
       <div className="glass-card grid size-14 place-items-center rounded-2xl">
         <Plus className="size-5 text-[color:var(--ink-muted)]" aria-hidden="true" />
       </div>
       <p className="mt-3 text-[13px] font-semibold text-[color:var(--ink)]">
-        {filtered ? 'Nothing here yet' : `No ${tab === 'travels' ? 'trips' : 'gifts'} yet`}
+        {filtered
+          ? t.empty.nothingHere
+          : tab === 'travels'
+            ? t.empty.noTrips
+            : t.empty.noGifts}
       </p>
       <p className="mt-1 max-w-[24ch] text-[11px] leading-relaxed text-[color:var(--ink-muted)]">
         {filtered
-          ? 'Try a different filter to see the rest of the list.'
+          ? t.empty.tryFilter
           : !canEdit
-            ? 'Nothing on this list yet — only they can add to it.'
+            ? t.empty.readOnlyNote
             : tab === 'travels'
-              ? 'Dream up the first place you all want to go.'
-              : 'Add the first thing you have been quietly wanting.'}
+              ? t.empty.firstTrip
+              : t.empty.firstGift}
       </p>
       {(filtered || canEdit) && (
         <button
@@ -403,7 +413,7 @@ function EmptyState({
           onClick={filtered ? onReset : onAdd}
           className="press mt-4 h-11 rounded-full border border-white/25 px-5 text-[11px] font-bold tracking-[0.1em] text-[color:var(--ink)] uppercase transition-colors duration-150 hover:bg-white/10"
         >
-          {filtered ? 'Show all' : 'Add one'}
+          {filtered ? t.empty.showAll : t.empty.addOne}
         </button>
       )}
     </div>

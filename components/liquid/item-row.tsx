@@ -3,8 +3,9 @@
 import Image from 'next/image'
 import { ArrowUpRight, CalendarDays, Trash2, Wallet } from 'lucide-react'
 
-import { badgeTint, formatDate, prettyLabel, type WishlistItem } from '@/lib/wishlist'
+import { badgeTint, type WishlistItem } from '@/lib/wishlist'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
 
 type ItemRowProps = {
   item: WishlistItem
@@ -15,6 +16,7 @@ type ItemRowProps = {
 }
 
 export function ItemRow({ item, canDelete, onDelete, deleting }: ItemRowProps) {
+  const { t, label, formatDate } = useI18n()
   const isTravel = item.category === 'location'
   const badgeValue = isTravel ? item.status : item.priority
   const tint = badgeTint(badgeValue)
@@ -22,7 +24,7 @@ export function ItemRow({ item, canDelete, onDelete, deleting }: ItemRowProps) {
   const meta = isTravel
     ? [formatDate(item.date_to_go), item.estimated_budget, item.activity_tags]
         .filter((part): part is string => Boolean(part))
-        .join(' · ')
+        .join(' \u00b7 ')
     : item.note ?? ''
 
   return (
@@ -67,7 +69,7 @@ export function ItemRow({ item, canDelete, onDelete, deleting }: ItemRowProps) {
               className="shrink-0 rounded-full border px-2 py-[3px] text-[10px] leading-none font-bold tracking-[0.08em] uppercase"
               style={tint}
             >
-              {prettyLabel(badgeValue)}
+              {label(badgeValue)}
             </span>
           )}
 
@@ -89,7 +91,7 @@ export function ItemRow({ item, canDelete, onDelete, deleting }: ItemRowProps) {
             href={item.link}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`Open link for ${item.item_name}`}
+            aria-label={t.item.openLink(item.item_name)}
             className="grid size-11 place-items-center rounded-full text-[color:var(--ink-muted)] transition-colors duration-150 hover:bg-white/10 hover:text-[color:var(--ink-strong)]"
           >
             <ArrowUpRight className="size-4" aria-hidden="true" />
@@ -100,7 +102,7 @@ export function ItemRow({ item, canDelete, onDelete, deleting }: ItemRowProps) {
             type="button"
             onClick={() => onDelete(item.id)}
             disabled={deleting}
-            aria-label={`Remove ${item.item_name}`}
+            aria-label={t.item.remove(item.item_name)}
             className="grid size-11 place-items-center rounded-full text-[color:var(--ink-muted)] transition-colors duration-150 hover:bg-[rgba(232,104,122,0.2)] hover:text-[#FFD5DB] focus-visible:text-[#FFD5DB]"
           >
             <Trash2 className="size-4" aria-hidden="true" />

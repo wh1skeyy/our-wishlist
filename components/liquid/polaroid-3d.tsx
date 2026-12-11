@@ -8,6 +8,7 @@ import { GROUP_PHOTO, type Character } from '@/lib/characters'
 import { notePolaroidDrag } from '@/lib/polaroid-drag'
 import { cn } from '@/lib/utils'
 import { useCompact } from '@/lib/use-compact'
+import { useI18n } from '@/lib/i18n'
 
 /** How far you have to drag before the card commits to a flip, as a share of
  *  the card's own width — so a small phone card and a big desktop card need
@@ -53,6 +54,8 @@ export function Polaroid3D({
 }: Polaroid3DProps) {
   const tiltRef = useRef<HTMLDivElement>(null)
   const compact = useCompact()
+  const { t } = useI18n()
+  const slideCopy = t.slides[character.id]
   /** Touch layouts drag the card; pointer layouts click it. The choice follows
    *  the layout, not the input device, so a touchscreen laptop on the wide
    *  layout still flips with a click. */
@@ -315,8 +318,8 @@ export function Polaroid3D({
             aria-pressed={flipped}
             aria-label={
               flipped
-                ? `Flip ${character.name}'s polaroid back to the portrait`
-                : `Flip ${character.name}'s polaroid to the group photo`
+                ? t.polaroid.flipToFront(slideCopy.name)
+                : t.polaroid.flipToBack(slideCopy.name)
             }
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
@@ -355,7 +358,7 @@ export function Polaroid3D({
               >
                 <Image
                   src={character.photo}
-                  alt={`${character.name}, photographed`}
+                  alt={t.polaroid.portraitAlt(slideCopy.name)}
                   fill
                   sizes="(min-width: 1024px) 420px, 62vw"
                   priority={priority}
@@ -378,7 +381,7 @@ export function Polaroid3D({
                 style={{ left: '5.7%', right: '5.7%', bottom: '0', height: '21.1%' }}
               >
                 <span className="font-handwriting -rotate-[1.2deg] text-[15px] leading-none text-[#6b615c] sm:text-[17px] lg:text-[19px]">
-                  {character.frontCap}
+                  {slideCopy.frontCap}
                 </span>
               </span>
             </span>
@@ -394,7 +397,7 @@ export function Polaroid3D({
               >
                 <Image
                   src={GROUP_PHOTO}
-                  alt="The four of them, together"
+                  alt={t.polaroid.groupAlt}
                   fill
                   sizes="(min-width: 1024px) 420px, 62vw"
                   className="object-cover"
@@ -416,7 +419,7 @@ export function Polaroid3D({
                 style={{ left: '5.7%', right: '5.7%', bottom: '0', height: '21.1%' }}
               >
                 <span className="font-handwriting -rotate-[1.2deg] text-[12px] leading-[1.15] text-[#6b615c] sm:text-[13px] lg:text-[15px]">
-                  {character.backCaption}
+                  {slideCopy.backCaption}
                 </span>
               </span>
             </span>

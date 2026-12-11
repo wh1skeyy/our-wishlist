@@ -82,7 +82,6 @@
   --font-sans: var(--font-comfortaa), 'Geist', system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, monospace;
   --font-handwriting: var(--font-caveat), var(--font-comfortaa), cursive;
-
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -315,64 +314,6 @@
     position: absolute;
     inset: 0;
     background: radial-gradient(130% 96% at 50% 42%, transparent 46%, rgba(38, 18, 28, 0.34) 100%);
-  }
-
-  /* ========================================================================
-     Slide copy over the wash
-     The washes are deliberately bright (light orange, pale gold, lavender), so
-     cream body text needed a little help to clear contrast on all four. The
-     scrim is a soft, blurred ellipse that sits *behind* the copy only, and the
-     shadow keeps the counters crisp on the falloff.
-     ======================================================================== */
-  .ink-scrim {
-    position: relative;
-    isolation: isolate;
-    /* Tuned so cream copy clears 4.5:1 on the palest point of every wash. */
-    --scrim-rgb: 38 14 25;
-    --scrim-a: 0.55;
-    /* inherited by the headline, body copy and the script caption inside */
-    text-shadow:
-      0 1px 2px rgba(40, 15, 26, 0.52),
-      0 0 18px rgba(40, 15, 26, 0.34);
-  }
-
-  .ink-scrim::before {
-    content: '';
-    position: absolute;
-    inset: -1.7rem -2.2rem -1.5rem -2rem;
-    z-index: -1;
-    border-radius: 46% 42% 50% 44%;
-    background: radial-gradient(
-      104% 112% at 42% 42%,
-      rgb(var(--scrim-rgb) / var(--scrim-a)) 0%,
-      rgb(var(--scrim-rgb) / calc(var(--scrim-a) * 0.9)) 64%,
-      rgb(var(--scrim-rgb) / calc(var(--scrim-a) * 0.45)) 88%,
-      rgb(var(--scrim-rgb) / 0) 100%
-    );
-    filter: blur(9px);
-    pointer-events: none;
-  }
-
-  /* The script caption is right-aligned next to the counter, so its scrim is
-     nudged to that side instead of sitting under the middle of the box. */
-  .ink-scrim--right::before {
-    inset: -1.2rem -1.8rem -1.2rem -2.4rem;
-    background: radial-gradient(
-      104% 112% at 72% 50%,
-      rgb(var(--scrim-rgb) / var(--scrim-a)) 0%,
-      rgb(var(--scrim-rgb) / calc(var(--scrim-a) * 0.9)) 64%,
-      rgb(var(--scrim-rgb) / calc(var(--scrim-a) * 0.45)) 88%,
-      rgb(var(--scrim-rgb) / 0) 100%
-    );
-  }
-
-  /* Small type needs a tighter, denser pool: the glyphs are thin, so the shape
-     behind them has to stay dark right up to the last line. */
-  .ink-scrim--body::before {
-    inset: -0.75rem -1.1rem -0.9rem -1rem;
-    --scrim-a: 0.6;
-    border-radius: 30% 26% 34% 28%;
-    filter: blur(7px);
   }
 
   /* ========================================================================
@@ -901,6 +842,25 @@
   .chrome-tint::after {
     opacity: 0;
   }
+}
+
+/* ==========================================================================
+   Vietnamese handwriting
+   Caveat ships latin, latin-ext, cyrillic and cyrillic-ext — no Vietnamese
+   subset — so `ọ`, `ữ`, `ầ` and the rest fall through to a system font and the
+   handwriting voice collapses. Mali covers Vietnamese and keeps the informal
+   schoolbook hand, so `lang="vi"` swaps the stack.
+
+   `@theme inline` bakes the value into each utility, so redefining
+   `--font-handwriting` alone never reaches `.font-handwriting`; the selector
+   list below is unlayered on purpose so it outranks the utilities layer and the
+   two hard-coded `var(--font-caveat)` chains in the type scale. Comfortaa still
+   covers Vietnamese for every sans-serif line.
+   ========================================================================== */
+html[lang='vi'] .font-handwriting,
+html[lang='vi'] .t-display,
+html[lang='vi'] .t-headline {
+  font-family: var(--font-mali), var(--font-comfortaa), cursive;
 }
 
 /* Windows High Contrast / forced colours cannot paint a blurred backdrop:

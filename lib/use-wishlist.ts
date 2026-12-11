@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { createClient } from '@/lib/supabase/client'
 import { DEMO_ITEMS } from '@/lib/demo-data'
+import { useI18n } from '@/lib/i18n'
 import type { PanelTarget } from '@/lib/wishlist'
 import type { NewItemInput } from '@/components/liquid/add-form'
 
@@ -41,6 +42,11 @@ export function isPlaceholderConfig() {
  */
 export function useWishlist(target: PanelTarget | null): WishlistState {
   const demo = useRef(isPlaceholderConfig()).current
+  const { t } = useI18n()
+  // Error fallbacks are read through a ref so switching language never
+  // invalidates `refresh`/`removeItem` and re-triggers a fetch.
+  const copyRef = useRef(t)
+  copyRef.current = t
 
   const [items, setItems] = useState<WishlistRow[]>([])
   const [loading, setLoading] = useState(false)
@@ -100,7 +106,7 @@ export function useWishlist(target: PanelTarget | null): WishlistState {
       if (queryError) throw queryError
       setItems((data ?? []) as WishlistRow[])
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not reach the wishlist')
+      setError(err instanceof Error ? err.message : copyRef.current.panel.errorLoad)
       setItems([])
     } finally {
       setLoading(false)
@@ -171,7 +177,7 @@ export function useWishlist(target: PanelTarget | null): WishlistState {
         if (deleteError) throw deleteError
         setItems((prev) => prev.filter((item) => item.id !== id))
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Could not remove that item')
+        setError(err instanceof Error ? err.message : copyRef.current.panel.errorRemove)
       } finally {
         setDeletingId(null)
       }

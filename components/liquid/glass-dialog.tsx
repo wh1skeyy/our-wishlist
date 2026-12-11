@@ -5,6 +5,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
 
 /**
  * Centred glass modal. Radix supplies the behaviour (focus trap, Escape,
@@ -25,6 +26,7 @@ export function GlassDialog({
   children: React.ReactNode
   className?: string
 }) {
+  const { t } = useI18n()
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -56,7 +58,7 @@ export function GlassDialog({
               )}
             </div>
             <DialogPrimitive.Close
-              aria-label="Close"
+              aria-label={t.dialogs.close}
               className="grid size-11 shrink-0 place-items-center rounded-full text-[color:var(--ink-muted)] transition-colors duration-150 hover:bg-white/10 hover:text-[color:var(--ink-strong)]"
             >
               <X className="size-4" aria-hidden="true" />

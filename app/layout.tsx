@@ -1,19 +1,32 @@
 import type { Metadata, Viewport } from 'next'
-import { Comfortaa, Caveat } from 'next/font/google'
+import { Comfortaa, Caveat, Mali } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import Script from 'next/script'
+
+import { LocaleProvider } from '@/lib/i18n'
 import './globals.css'
 
 const comfortaa = Comfortaa({
-  subsets: ['latin'],
+  subsets: ['latin', 'vietnamese'],
   variable: '--font-comfortaa',
   weight: ['400', '600', '700'],
   display: 'swap',
 })
 
 const caveat = Caveat({
+  // Caveat ships no Vietnamese subset — see the `html[lang='vi']` rules in
+  // globals.css, which swap the handwriting stack to Mali instead.
   subsets: ['latin'],
   variable: '--font-caveat',
+  weight: ['400', '700'],
+  display: 'swap',
+})
+
+/** Vietnamese handwriting: same casual weight as Caveat, but it has the
+ *  stacked diacritics Caveat leaves out. Only used when lang is `vi`. */
+const mali = Mali({
+  subsets: ['latin', 'vietnamese'],
+  variable: '--font-mali',
   weight: ['400', '700'],
   display: 'swap',
 })
@@ -50,7 +63,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${comfortaa.variable} ${caveat.variable}`}
+      className={`${comfortaa.variable} ${caveat.variable} ${mali.variable}`}
       suppressHydrationWarning
     >
       {/* INTRO START — stylesheet must paint with the page, so it is a real
@@ -72,7 +85,7 @@ export default function RootLayout({
         </div>
         <Script src="/intro.js" strategy="beforeInteractive" />
         {/* INTRO END */}
-        {children}
+        <LocaleProvider>{children}</LocaleProvider>
         <Analytics />
       </body>
     </html>

@@ -47,7 +47,7 @@ export const characters: Character[] = [
     photo: '/portraits/bunny.jpg',
     accent: '#E88B99',
     gradient: 'linear-gradient(145deg, #E88B99 0%, #B95A6D 52%, #5E2A38 100%)',
-    wash: { from: '#F7C9CF', via: '#E08FA0', to: '#8E4A5C' },
+    wash: { from: '#8d6e75', via: '#69424d', to: '#3a212a' },
   },
   {
     id: 'fox',
@@ -63,7 +63,7 @@ export const characters: Character[] = [
     photo: '/portraits/fox.jpg',
     accent: '#E87A35',
     gradient: 'linear-gradient(145deg, #E87A35 0%, #B8532A 52%, #6E331F 100%)',
-    wash: { from: '#EFA877', via: '#D07E48', to: '#8A4426' },
+    wash: { from: '#8a5e4b', via: '#643c2f', to: '#392023' },
   },
   {
     id: 'golden',
@@ -79,7 +79,7 @@ export const characters: Character[] = [
     photo: '/portraits/golden.jpg',
     accent: '#E5B77B',
     gradient: 'linear-gradient(145deg, #E5B77B 0%, #C08F4F 52%, #7A5530 100%)',
-    wash: { from: '#E8CA9B', via: '#CE9F63', to: '#8A6136' },
+    wash: { from: '#866e5c', via: '#634738', to: '#392425' },
   },
   {
     id: 'cat',
@@ -95,7 +95,7 @@ export const characters: Character[] = [
     photo: '/portraits/cat.jpg',
     accent: '#B18CD9',
     gradient: 'linear-gradient(145deg, #B18CD9 0%, #8663B0 52%, #4A3468 100%)',
-    wash: { from: '#C6AEDF', via: '#9573BE', to: '#5B4285' },
+    wash: { from: '#76617d', via: '#503857', to: '#332030' },
   },
 ]
 
