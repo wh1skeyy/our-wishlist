@@ -118,8 +118,14 @@ export function useWishlist(target: PanelTarget | null): WishlistState {
     else setItems([])
   }, [target, refresh])
 
+  /**
+   * Optimistic on purpose. The row is in the list before the request leaves the
+   * browser, so the panel answers the tap immediately instead of waiting on a
+   * round trip; the insert then syncs in the background and only speaks up if
+   * it actually fails.
+   */
   const addItem = useCallback(
-    async (input: NewItemInput) => {
+    async (input: NewItemInput): Promise<boolean> => {
       const current = targetRef.current
       if (!current) return false
 
@@ -139,44 +145,75 @@ export function useWishlist(target: PanelTarget | null): WishlistState {
         activity_tags: isTravel ? input.activity_tags.trim() || null : null,
       }
 
-      if (demo) {
-        const local = {
-          ...row,
-          id: `demo-${Date.now().toString(36)}`,
-          locations: null,
-          created_at: new Date().toISOString(),
+      const local = {
+        ...row,
+        id: `pending-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        locations: null,
+        created_at: new Date().toISOString(),
+      }
+
+      // Paint first.
+      if (demo) demoRows.current = [local, ...demoRows.current]
+      setItems((prev) => [local, ...prev])
+      setError(null)
+
+      if (demo) return true
+
+      // Then reconcile. Not awaited, so the caller is never held behind it.
+      void (async () => {
+        const { error: insertError } = await db().from('wishlists').insert(row)
+        if (insertError) {
+          setItems((prev) => prev.filter((entry) => entry.id !== local.id))
+          setError(insertError.message)
+          return
         }
-        demoRows.current = [local, ...demoRows.current]
-        setItems((prev) => [local, ...prev])
-        return true
-      }
+        // Pick up the id and server-side defaults without a visible reload.
+        await refresh()
+      })()
 
-      const { error: insertError } = await db().from('wishlists').insert(row)
-      if (insertError) {
-        setError(insertError.message)
-        return false
-      }
-
-      await refresh()
       return true
     },
     [demo, refresh],
   )
 
+  /**
+   * Same shape on the way out: the row leaves the list at once and the delete
+   * catches up. A failure puts it back exactly where it was, so nothing is
+   * silently lost.
+   */
   const removeItem = useCallback(
     async (id: string) => {
+      let removedAt = -1
+      let removedRow: WishlistRow | undefined
+
+      setItems((prev) => {
+        const index = prev.findIndex((item) => item.id === id)
+        if (index === -1) return prev
+        removedAt = index
+        removedRow = prev[index]
+        return prev.filter((item) => item.id !== id)
+      })
+
+      if (demo) {
+        demoRows.current = demoRows.current.filter((row) => row.id !== id)
+        return
+      }
+
       setDeletingId(id)
       try {
-        if (demo) {
-          demoRows.current = demoRows.current.filter((row) => row.id !== id)
-          setItems((prev) => prev.filter((item) => item.id !== id))
-          return
-        }
-
         const { error: deleteError } = await db().from('wishlists').delete().eq('id', id)
         if (deleteError) throw deleteError
-        setItems((prev) => prev.filter((item) => item.id !== id))
       } catch (err) {
+        if (removedRow) {
+          const restored = removedRow
+          const at = removedAt
+          setItems((prev) => {
+            if (prev.some((item) => item.id === restored.id)) return prev
+            const next = prev.slice()
+            next.splice(at < 0 ? next.length : at, 0, restored)
+            return next
+          })
+        }
         setError(err instanceof Error ? err.message : copyRef.current.panel.errorRemove)
       } finally {
         setDeletingId(null)

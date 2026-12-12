@@ -32,7 +32,10 @@ export function GlassDialog({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay
           className={cn(
-            'fixed inset-0 z-50 bg-[rgba(16,9,13,0.6)] backdrop-blur-[3px]',
+            // Same recess as the sheet: blur does the separating, the veil only
+            // tints. A near-opaque grey would bury the wash that carries the
+            // page's warmth and the contrast floor.
+            'dialog-veil fixed inset-0 z-50 bg-[rgba(16,9,13,0.3)] backdrop-blur-[8px] backdrop-saturate-125',
             'data-[state=open]:animate-in data-[state=open]:fade-in-0',
             'data-[state=closed]:animate-out data-[state=closed]:fade-out-0',
           )}
@@ -59,9 +62,9 @@ export function GlassDialog({
             </div>
             <DialogPrimitive.Close
               aria-label={t.dialogs.close}
-              className="grid size-11 shrink-0 place-items-center rounded-full text-[color:var(--ink-muted)] transition-colors duration-150 hover:bg-white/10 hover:text-[color:var(--ink-strong)]"
+              className="press grid size-12 shrink-0 place-items-center rounded-full border border-white/30 bg-white/12 text-[color:var(--ink-strong)] transition-colors duration-150 hover:bg-white/22"
             >
-              <X className="size-4" aria-hidden="true" />
+              <X className="size-[18px]" strokeWidth={2.4} aria-hidden="true" />
             </DialogPrimitive.Close>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6">{children}</div>

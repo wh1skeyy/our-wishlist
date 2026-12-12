@@ -30,7 +30,10 @@ export function GlassSheet({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay
           className={cn(
-            'fixed inset-0 z-50 bg-[rgba(16,9,13,0.62)] backdrop-blur-[2px]',
+            // Recess rather than grey out: a deep blur pushes the slide out of
+            // focus and only a light veil tints it, which keeps the warm wash
+            // legible as a shape instead of flattening it to mud.
+            'dialog-veil fixed inset-0 z-50 bg-[rgba(16,9,13,0.32)] backdrop-blur-[7px] backdrop-saturate-125',
             'data-[state=open]:animate-in data-[state=open]:fade-in-0',
             'data-[state=closed]:animate-out data-[state=closed]:fade-out-0',
           )}
@@ -51,8 +54,14 @@ export function GlassSheet({
           <div className="flex shrink-0 justify-center pt-2.5 pb-1" aria-hidden="true">
             <span className="h-1 w-10 rounded-full bg-white/35" />
           </div>
+          {/* The panel slides; its contents come up through a mask. Two
+              animations, two properties: the sheet keeps the Radix slide
+              because that is the panel travelling, while the body wipes
+              sideways — a vertical wipe inside a vertically-sliding panel would
+              just double the same motion, whereas a horizontal reveal reads as
+              the surface opening once it has arrived. */}
           <DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
-          <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+          <div className="wipe-in flex min-h-0 flex-1 flex-col">{children}</div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

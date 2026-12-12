@@ -46,12 +46,14 @@
 
   /* -- Motion -- */
   --dur-state: 150ms;
+  --dur-snap: 120ms;
   --dur-exit: 200ms;
   --dur-enter: 320ms;
   --dur-reveal: 650ms;
   --ease-out-soft: cubic-bezier(0.2, 0, 0, 1);
   --ease-in-soft: cubic-bezier(0.3, 0, 1, 1);
   --ease-reveal: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 
   /* -- shadcn bridge tokens -- */
   --background: #3d202c;
@@ -300,7 +302,9 @@
     position: absolute;
     inset: -4%;
     opacity: 0;
-    transition: opacity 760ms var(--ease-out-soft);
+    /* The wash swaps on every deck turn, so it must cross-fade with the card
+       rather than trailing 200ms behind it. */
+    transition: opacity 420ms var(--ease-out-soft);
     will-change: opacity;
   }
 
@@ -332,7 +336,10 @@
   }
 
   .slide-actor.is-entering {
-    animation: polaroid-enter 720ms var(--ease-reveal) both;
+    /* A deck turn is the most frequent gesture in the app, so the card has to
+       settle before the user wants to turn again — well inside the 800ms turn
+       lock that guards against double-advance. */
+    animation: polaroid-enter 560ms var(--ease-reveal) both;
   }
 
   .slide-actor.is-leaving {
@@ -350,7 +357,10 @@
   .polaroid-tilt {
     transform-style: preserve-3d;
     transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-    transition: transform 620ms var(--ease-out-soft);
+    /* This follows the pointer on every frame, so it is the most frequent
+       motion in the app and needs the tightest constant: long enough to smooth
+       the jitter of raw mousemove, short enough to still feel attached. */
+    transition: transform 300ms var(--ease-out-soft);
   }
 
   .polaroid-inner {
@@ -358,7 +368,7 @@
     transform-style: preserve-3d;
     transform: rotateY(0deg);
     /* A touch of overshoot makes the paper feel like it has weight */
-    transition: transform 780ms cubic-bezier(0.34, 1.16, 0.3, 1);
+    transition: transform 620ms cubic-bezier(0.34, 1.16, 0.3, 1);
     will-change: transform;
   }
 
@@ -419,7 +429,7 @@
       0 1px 1px rgba(0, 0, 0, 0.12),
       0 20px 44px -14px rgba(0, 0, 0, 0.58),
       0 48px 90px -44px rgba(0, 0, 0, 0.62);
-    transition: box-shadow 700ms var(--ease-out-soft);
+    transition: box-shadow 620ms var(--ease-out-soft);
   }
 
   /* Contact shadow on the floor of the stage */
@@ -433,15 +443,15 @@
     background: radial-gradient(closest-side, rgba(44, 18, 30, 0.52), rgba(44, 18, 30, 0));
     filter: blur(16px);
     transition:
-      opacity 700ms var(--ease-out-soft),
-      transform 700ms var(--ease-out-soft),
-      filter 700ms var(--ease-out-soft);
+      opacity 620ms var(--ease-out-soft),
+      transform 620ms var(--ease-out-soft),
+      filter 620ms var(--ease-out-soft);
     pointer-events: none;
   }
 
   /* Mid-flip the card hops off the table and the shadow tightens */
   .polaroid-stage.is-lifting {
-    animation: polaroid-lift 780ms var(--ease-out-soft) both;
+    animation: polaroid-lift 620ms var(--ease-out-soft) both;
   }
 
   .polaroid-stage.is-lifting .polaroid-paper {
@@ -473,7 +483,8 @@
     border-radius: inherit;
     background: var(--accent);
     opacity: 0.16;
-    transition: background-color 760ms var(--ease-out-soft);
+    /* Tinted by the active character, so it changes on every deck turn. */
+    transition: background-color 480ms var(--ease-out-soft);
     pointer-events: none;
   }
 
@@ -481,11 +492,13 @@
      Micro-interactions
      ======================================================================== */
   .press {
+    /* Pressed-state feedback is the highest-frequency motion in the whole app,
+       so it lands in one frame-and-a-bit and never makes a tap feel late. */
     transition:
-      transform 160ms var(--ease-out-soft),
-      background-color 160ms var(--ease-out-soft),
-      border-color 160ms var(--ease-out-soft),
-      color 160ms var(--ease-out-soft);
+      transform 120ms var(--ease-out-soft),
+      background-color 120ms var(--ease-out-soft),
+      border-color 120ms var(--ease-out-soft),
+      color 120ms var(--ease-out-soft);
   }
 
   .press:active {
@@ -605,6 +618,124 @@
      rather than blinking out. */
   .swap-in {
     animation: swap-in 340ms var(--ease-reveal) both;
+  }
+
+  /* ========================================================================
+     Confirmation checkpoint
+     The tick draws itself along its own stroke, the badge takes one soft
+     scale pulse, and the tint eases in: nothing cuts from "save" to "saved".
+     ======================================================================== */
+  .tick path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: tick-draw 440ms var(--ease-out-soft) 40ms both;
+  }
+
+  .confirm-pop {
+    animation: confirm-pop 560ms var(--ease-spring) both;
+  }
+
+  /* ========================================================================
+     Icon swap
+     Two glyphs share one box; the outgoing one shrinks, blurs and fades while
+     the incoming one springs up from the same centre. No hard cut.
+     ======================================================================== */
+  .icon-swap {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .icon-swap > * {
+    grid-area: 1 / 1;
+    transition:
+      opacity var(--dur-snap) linear,
+      transform 240ms var(--ease-spring),
+      filter var(--dur-snap) linear;
+  }
+
+  .icon-swap > [data-on='false'] {
+    opacity: 0;
+    transform: scale(0.5) rotate(-14deg);
+    filter: blur(3px);
+  }
+
+  .icon-swap > [data-on='true'] {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+    filter: blur(0);
+  }
+
+  /* ========================================================================
+     Mask reveals
+     A directional wipe through a clip-path reads as the surface opening; a
+     plain opacity fade reads as a new surface appearing from nowhere.
+     `backwards` rather than `both`: every final keyframe coincides with the
+     element's resting state, so releasing the clip-path when the wipe lands
+     costs nothing visually and avoids leaving a permanent clip on a container
+     that holds scrollable, focus-ringed children.
+     ======================================================================== */
+  .wipe-up {
+    animation: wipe-up var(--wipe-dur, 400ms) var(--ease-reveal) backwards;
+  }
+
+  .wipe-in {
+    animation: wipe-in var(--wipe-dur, 400ms) var(--ease-reveal) backwards;
+  }
+
+  .wipe-scale {
+    animation: wipe-scale var(--wipe-dur, 400ms) var(--ease-reveal) backwards;
+  }
+
+  /* Frequency tier. A wipe that replays on every tab press or chip tap is a
+     frequent control, and a frequent control must not make the user wait to
+     read the thing it revealed: this keeps the mask but lands it well inside
+     the Doherty threshold. The slow tier is reserved for surfaces that open
+     rarely — the panel itself, an empty state on first arrival. */
+  .wipe-quick {
+    --wipe-dur: 240ms;
+  }
+
+  /* ========================================================================
+     Rubber band
+     `--rubber` is driven by lib/use-rubber-band.ts; the release eases back to
+     0 with a spring curve so a pull past the end snaps home instead of
+     stopping dead.
+     ======================================================================== */
+  .rubber-y {
+    transform: translate3d(0, var(--rubber, 0px), 0);
+    will-change: transform;
+    transition: transform 460ms var(--ease-spring);
+  }
+
+  /* While the gesture is live the surface tracks the finger exactly. */
+  .rubber-y.is-pulling {
+    transition: none;
+  }
+
+  /* ========================================================================
+     Focus staging
+     Everything behind an open surface recesses: the blur pushes the slide out
+     of focus and the veil only just tints it. Deliberately light — the wash and
+     its held-open contrast stay exactly as designed, they are simply no longer
+     where the eye is pointed.
+     ======================================================================== */
+  .deck-scrim {
+    background: rgba(20, 10, 17, 0.18);
+    -webkit-backdrop-filter: blur(9px) saturate(118%);
+    backdrop-filter: blur(9px) saturate(118%);
+    animation: scrim-in 360ms var(--ease-out-soft) both;
+  }
+
+  /* ========================================================================
+     Shared-layout expansion
+     The panel grows out of the control that opened it: `--from-x` / `--from-y`
+     are measured from the opener's rect, so the origin stays glued to the
+     gift capsule, the travel capsule or the roster button that was pressed.
+     ======================================================================== */
+  .expand-from {
+    transform-origin: var(--from-x, 100%) var(--from-y, 50%);
+    animation: expand-from 440ms var(--ease-reveal) both;
   }
 }
 
@@ -769,6 +900,75 @@
   }
 }
 
+@keyframes tick-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes confirm-pop {
+  0% {
+    transform: scale(0.82);
+  }
+  55% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes wipe-up {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(6px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: translateY(0);
+  }
+}
+
+@keyframes wipe-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes wipe-scale {
+  from {
+    clip-path: inset(6% 6% 6% 6% round 16px);
+    opacity: 0.4;
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 16px);
+    opacity: 1;
+  }
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes expand-from {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 /* ==========================================================================
    Accessibility fallbacks
    ========================================================================== */
@@ -800,11 +1000,38 @@
   .animate-reveal,
   .animate-fade,
   .animate-sheet-in,
-  .swap-in {
+  .swap-in,
+  .wipe-up,
+  .wipe-in,
+  .wipe-scale,
+  .expand-from,
+  .scrim-in,
+  .confirm-pop {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+    clip-path: none !important;
   }
+
+  /* The tick still needs to be visible: skip the draw, keep it drawn. */
+  .tick path {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  /* No overscroll give: the list stops where it stops. */
+  .rubber-y {
+    transform: none !important;
+  }
+
+  .deck-scrim {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(17, 8, 14, 0.55);
+  }
+
+  /* The Radix veils recess with blur; without motion the blur still separates
+     fine, so only the tint is worth trusting — keep it, drop nothing. */
 
   /* The card still flips, it just does not swing on the way there. */
   .polaroid-inner {
@@ -842,6 +1069,14 @@
   .chrome-tint::after {
     opacity: 0;
   }
+
+  /* A blurred backdrop cannot be relied on as the separator when the user has
+     asked for opaque surfaces, so the Radix veils fall back to a solid tint. */
+  .dialog-veil {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(16, 9, 13, 0.72);
+  }
 }
 
 /* ==========================================================================
@@ -869,11 +1104,18 @@ html[lang='vi'] .t-headline {
   .glass,
   .glass-sheet,
   .glass-card,
-  .glass-field {
+  .glass-field,
+  .dialog-veil {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: Canvas;
     border-color: CanvasText;
+  }
+
+  /* The veil must still dim, or the dialog content and the page underneath
+     share the same system colours and read as one surface. */
+  .dialog-veil {
+    background: rgba(0, 0, 0, 0.55);
   }
 
   .glass-selected {

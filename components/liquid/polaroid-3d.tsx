@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { MoveHorizontal, RotateCw } from 'lucide-react'
 
 import { GROUP_PHOTO, type Character } from '@/lib/characters'
+import { IconSwap } from '@/components/liquid/motion'
 import { notePolaroidDrag } from '@/lib/polaroid-drag'
 import { cn } from '@/lib/utils'
 import { useCompact } from '@/lib/use-compact'
@@ -163,7 +164,7 @@ export function Polaroid3D({
       onFlip()
       setLifting(true)
       window.clearTimeout(liftTimer.current)
-      liftTimer.current = window.setTimeout(() => setLifting(false), 820)
+      liftTimer.current = window.setTimeout(() => setLifting(false), 660)
     },
     [onFlip],
   )
@@ -368,11 +369,12 @@ export function Polaroid3D({
                   className="absolute right-2 bottom-2 grid size-8 place-items-center rounded-full bg-white/60 text-[#5d534d] backdrop-blur-[2px] transition-colors duration-300"
                   aria-hidden="true"
                 >
-                  {dragMode ? (
-                    <MoveHorizontal className="size-4" strokeWidth={2.4} />
-                  ) : (
-                    <RotateCw className="size-4" strokeWidth={2.2} />
-                  )}
+                  <IconSwap
+                    on={dragMode}
+                    className="size-4"
+                    from={<RotateCw className="size-4" strokeWidth={2.2} />}
+                    to={<MoveHorizontal className="size-4" strokeWidth={2.4} />}
+                  />
                 </span>
               </span>
 
@@ -406,11 +408,12 @@ export function Polaroid3D({
                   className="absolute right-2 bottom-2 grid size-8 place-items-center rounded-full bg-white/60 text-[#5d534d] backdrop-blur-[2px] transition-colors duration-300"
                   aria-hidden="true"
                 >
-                  {dragMode ? (
-                    <MoveHorizontal className="size-4" strokeWidth={2.4} />
-                  ) : (
-                    <RotateCw className="size-4" strokeWidth={2.2} />
-                  )}
+                  <IconSwap
+                    on={dragMode}
+                    className="size-4"
+                    from={<RotateCw className="size-4" strokeWidth={2.2} />}
+                    to={<MoveHorizontal className="size-4" strokeWidth={2.4} />}
+                  />
                 </span>
               </span>
 

@@ -15,6 +15,7 @@ import { Polaroid3D } from '@/components/liquid/polaroid-3d'
 import { PanelBody } from '@/components/liquid/panel-body'
 import { GlassSheet } from '@/components/liquid/glass-sheet'
 import { GlassDialog } from '@/components/liquid/glass-dialog'
+import { originFrom } from '@/components/liquid/motion'
 import {
   characters,
   charactersById,
@@ -32,7 +33,7 @@ import { cn } from '@/lib/utils'
 
 const TOTAL = characters.length
 const LEAVE_MS = 470
-/** One gesture = one slide. The lock outlasts the 720ms slide transition so a
+/** One gesture = one slide. The lock outlasts the 560ms slide transition so a
  *  flick (or the momentum tail of a trackpad) can never double-advance. */
 const TURN_LOCK_MS = 800
 /** Accumulated vertical wheel distance that counts as one deliberate scroll. */
@@ -72,7 +73,7 @@ function SlideLayer({
   return (
     <div className="absolute inset-0" aria-hidden={leaving ? 'true' : undefined}>
       {!leaving && (
-        <div className="animate-fade absolute top-[11%] left-[7%] w-[74%] lg:top-[23%] lg:w-[24vw] lg:max-w-[330px]">
+        <div className="wipe-in absolute top-[11%] left-[7%] w-[74%] lg:top-[23%] lg:w-[24vw] lg:max-w-[330px]">
           <h1 className="font-handwriting text-[9vw] leading-[0.9] text-[color:var(--ink)] lg:text-[clamp(2.5rem,4.4vw,4rem)]">
             {slide.name}
           </h1>
@@ -114,7 +115,7 @@ function SlideLayer({
       </div>
 
       {!leaving && (
-        <div className="animate-fade absolute right-[7%] bottom-[15%] flex items-center gap-3 lg:top-[41%] lg:right-[7%] lg:bottom-auto lg:gap-4">
+        <div className="wipe-up absolute right-[7%] bottom-[15%] flex items-center gap-3 lg:top-[41%] lg:right-[7%] lg:bottom-auto lg:gap-4">
           <div className="text-right">
             <span className="sr-only">{t.chrome.slideStatus(index + 1, TOTAL, slide.name)}</span>
             <p
@@ -329,6 +330,8 @@ export default function DeckPage() {
   const leaveTimer = useRef<number | undefined>(undefined)
   const ringRef = useRef<HTMLDivElement | null>(null)
   const openerRef = useRef<HTMLElement | null>(null)
+  /** Cold copy of the opener box, taken before the panel mounts. */
+  const openerRectRef = useRef<DOMRect | null>(null)
   const menuRef = useRef<HTMLButtonElement | null>(null)
 
   const isCompact = useCompact()
@@ -539,9 +542,13 @@ export default function DeckPage() {
   /* -- panels -------------------------------------------------------------- */
 
   const openPanel = useCallback((next: PanelTarget, opener?: HTMLElement | null) => {
-    openerRef.current =
+    const source =
       opener ??
       (document.activeElement instanceof HTMLElement ? document.activeElement : null)
+    openerRef.current = source
+    // Measured now, while the opener is still the thing on screen: the panel
+    // grows from this point instead of arriving from nowhere.
+    openerRectRef.current = source ? source.getBoundingClientRect() : null
     setTarget(next)
     if (next.kind === 'character') setLastFriend(next.id)
     setMenuOpen(false)
@@ -556,7 +563,21 @@ export default function DeckPage() {
         opener && opener.isConnected ? opener : menuRef.current
       fallback?.focus({ preventScroll: true })
       openerRef.current = null
+      openerRectRef.current = null
     }, 60)
+  }, [])
+
+  /**
+   * The panel grows from the capsule that opened it: the opener rect was
+   * captured at open time, this rect is the surface it became. Writing the two
+   * custom properties in the ref callback lands them before the first paint, so
+   * the expansion starts from the right corner instead of jumping.
+   */
+  const setPanelNode = useCallback((node: HTMLElement | null) => {
+    if (!node) return
+    const origin = originFrom(openerRectRef.current, node.getBoundingClientRect())
+    if (origin['--from-x']) node.style.setProperty('--from-x', origin['--from-x'])
+    if (origin['--from-y']) node.style.setProperty('--from-y', origin['--from-y'])
   }, [])
 
   const switchList = useCallback(
@@ -673,21 +694,24 @@ export default function DeckPage() {
         </GlassSheet>
       )}
 
-      {/* Click-catcher for the floating desktop list. It sits under the panel
-          (z-40) and the fixed chrome (z-40) but over the slide, so tapping the
-          headline or the wash behind the list closes it — same as the sheet. */}
+      {/* Focus staging for the floating desktop list. The layer under the panel
+          recesses — blurred and just barely tinted, never greyed — so the panel
+          is the only sharp thing on screen. It sits under the panel (z-40) and
+          the fixed chrome (z-40) but over the slide, so tapping the headline or
+          the wash behind the list still closes it, same as the sheet. */}
       {!isCompact && target && (
         <div
           aria-hidden="true"
           onClick={closePanel}
-          className="animate-fade fixed inset-0 z-30 hidden cursor-default lg:block"
+          className="deck-scrim fixed inset-0 z-30 hidden cursor-default lg:block"
         />
       )}
 
       {!isCompact && target && (
         <aside
           data-deck-panel
-          className="animate-fade fixed top-[11vh] right-4 bottom-[11vh] z-40 hidden w-[min(400px,32vw)] lg:block"
+          ref={setPanelNode}
+          className="expand-from fixed top-[11vh] right-4 bottom-[11vh] z-40 hidden w-[min(400px,32vw)] lg:block"
         >
           <div className="glass-sheet flex h-full flex-col overflow-hidden rounded-[28px] shadow-[0_28px_70px_-18px_rgba(12,4,10,0.7)]">
             <PanelBody
@@ -758,6 +782,9 @@ export default function DeckPage() {
         title={t.dialogs.whereTitle}
         description={t.dialogs.whereBody}
       >
+        {/* Four destinations, one glance. The shared travels list used to sit in
+            the same stack, which made the menu a five-way choice; it now lives
+            below a rule as a single secondary action. */}
         <ul className="space-y-1.5">
           {characters.map((friend, index) => (
             <li key={friend.id}>
@@ -798,33 +825,21 @@ export default function DeckPage() {
               </button>
             </li>
           ))}
-          <li>
-            <button
-              type="button"
-              onClick={(event) => openPanel({ kind: 'travels' }, event.currentTarget)}
-              className="press flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-white/10"
-            >
-              <span
-                aria-hidden="true"
-                className="grid size-9 shrink-0 place-items-center rounded-full text-[#2f3b2a] ring-1 ring-white/25"
-                style={{
-                  background: 'linear-gradient(145deg, #D3DEC4 0%, #A8BB98 55%, #64735C 100%)',
-                }}
-              >
-                <Compass className="size-4" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[13px] leading-tight font-bold text-[color:var(--ink)]">
-                  {t.dialogs.groupList}
-                </span>
-                <span className="block truncate text-[11px] text-[color:var(--ink-muted)]">
-                  {t.dialogs.groupListSub}
-                </span>
-              </span>
-              <ArrowRight aria-hidden="true" className="size-4 shrink-0 opacity-60" />
-            </button>
-          </li>
         </ul>
+
+        <div className="mt-2.5 border-t border-white/12 pt-2.5">
+          <button
+            type="button"
+            onClick={(event) => openPanel({ kind: 'travels' }, event.currentTarget)}
+            className="press flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left text-[color:var(--ink-muted)] transition-colors duration-150 hover:bg-white/8 hover:text-[color:var(--ink)]"
+          >
+            <Compass className="size-4 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate text-[11px] font-bold tracking-[0.1em] uppercase">
+              {t.dialogs.groupList}
+            </span>
+            <ArrowRight className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
+          </button>
+        </div>
 
         <p className="mt-4 flex items-start gap-2 rounded-2xl border border-white/12 px-3 py-2.5 text-[11px] leading-relaxed text-[color:var(--ink-muted)]">
           <Sparkles aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />

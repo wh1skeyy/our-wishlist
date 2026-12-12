@@ -84,15 +84,18 @@ export function ItemRow({ item, canDelete, onDelete, deleting }: ItemRowProps) {
         </div>
       </div>
 
-      {/* actions */}
-      <div className="-my-1.5 flex shrink-0 items-center gap-0.5">
+      {/* actions — both are 44px circles sitting on the row's own edge, so the
+          thumb lands on them without aiming; the destructive one only warms to
+          red under the pointer, which keeps the pair visually calm until it is
+          actually the thing you reached for. */}
+      <div className="-my-1.5 flex shrink-0 items-center gap-1">
         {item.link && (
           <a
             href={item.link}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={t.item.openLink(item.item_name)}
-            className="grid size-11 place-items-center rounded-full text-[color:var(--ink-muted)] transition-colors duration-150 hover:bg-white/10 hover:text-[color:var(--ink-strong)]"
+            className="press grid size-11 place-items-center rounded-full text-[color:var(--ink-muted)] transition-colors duration-150 hover:bg-white/10 hover:text-[color:var(--ink-strong)]"
           >
             <ArrowUpRight className="size-4" aria-hidden="true" />
           </a>
@@ -103,7 +106,7 @@ export function ItemRow({ item, canDelete, onDelete, deleting }: ItemRowProps) {
             onClick={() => onDelete(item.id)}
             disabled={deleting}
             aria-label={t.item.remove(item.item_name)}
-            className="grid size-11 place-items-center rounded-full text-[color:var(--ink-muted)] transition-colors duration-150 hover:bg-[rgba(232,104,122,0.2)] hover:text-[#FFD5DB] focus-visible:text-[#FFD5DB]"
+            className="press grid size-11 place-items-center rounded-full text-[color:var(--ink-muted)] transition-colors duration-150 hover:bg-[rgba(232,104,122,0.2)] hover:text-[#FFD5DB] focus-visible:text-[#FFD5DB]"
           >
             <Trash2 className="size-4" aria-hidden="true" />
           </button>

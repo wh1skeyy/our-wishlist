@@ -72,7 +72,6 @@ export type Copy = {
     whereTitle: string
     whereBody: string
     groupList: string
-    groupListSub: string
     hintTouch: string
     hintPointer: string
   }
@@ -204,7 +203,6 @@ const EN: Copy = {
     whereTitle: 'Where to?',
     whereBody: 'Jump to a friend, or open the one list you all share.',
     groupList: 'Our travels',
-    groupListSub: 'Where we go together',
     hintTouch:
       'Drag the polaroid sideways \u2014 either way \u2014 to turn it over. The group photo lives on the back.',
     hintPointer:
@@ -356,7 +354,6 @@ const VI: Copy = {
     whereTitle: 'Đi đâu nhỉ?',
     whereBody: 'Ghé một người bạn, hoặc mở danh sách chung của cả nhóm.',
     groupList: 'Chuyến đi của nhóm',
-    groupListSub: 'Nơi cả nhóm cùng đến',
     hintTouch:
       'Kéo ảnh sang ngang — hướng nào cũng được — để lật mặt sau. Ảnh cả nhóm nằm ở đó.',
     hintPointer: 'Bấm vào ảnh để lật mặt sau — ảnh cả nhóm nằm ở đó.',

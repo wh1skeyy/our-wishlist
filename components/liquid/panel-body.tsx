@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
-import { ArrowLeft, Check, Plus, RefreshCw, X } from 'lucide-react'
+import { ArrowLeft, Plus, RefreshCw, X } from 'lucide-react'
 
 import { AddForm, type NewItemInput } from '@/components/liquid/add-form'
 import { ItemRow } from '@/components/liquid/item-row'
+import { IconSwap, TickCheck } from '@/components/liquid/motion'
 import { charactersById, type CharacterId } from '@/lib/characters'
 import {
   filterItems,
@@ -16,6 +17,7 @@ import {
 } from '@/lib/wishlist'
 import { cn } from '@/lib/utils'
 import { useI18n } from '@/lib/i18n'
+import { useRubberBand } from '@/lib/use-rubber-band'
 import type { WishlistState } from '@/lib/use-wishlist'
 
 export const TRAVELS_ACCENT = '#D3DEC4'
@@ -77,6 +79,9 @@ export function PanelBody({
   const savedTimer = useRef<number | undefined>(undefined)
   const listRef = useRef<HTMLDivElement | null>(null)
 
+  // A pull past either end of the list gives a little and springs back.
+  useRubberBand(listRef)
+
   const options = useMemo(() => filterOptionsFor(tab, label), [tab, label])
   const items = state.items as unknown as WishlistItem[]
 
@@ -132,7 +137,7 @@ export function PanelBody({
             </h2>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => void state.refresh()}
@@ -146,13 +151,16 @@ export function PanelBody({
             </button>
 
             {layout === 'card' && (
+              /* The dismiss target is a real button at rest, not a ghost glyph:
+                 a solid ring and full-strength ink make it easy to hit without
+                 aiming, and it sits where the panel grew from. */
               <button
                 type="button"
                 onClick={onClose}
                 aria-label={t.panel.closePanel}
-                className="grid size-11 place-items-center rounded-full text-[color:var(--ink-muted)] transition-colors duration-150 hover:bg-white/10 hover:text-[color:var(--ink-strong)]"
+                className="press grid size-12 place-items-center rounded-full border border-white/30 bg-white/12 text-[color:var(--ink-strong)] transition-colors duration-150 hover:bg-white/22"
               >
-                <X className="size-4" aria-hidden="true" />
+                <X className="size-[18px]" strokeWidth={2.4} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -170,10 +178,12 @@ export function PanelBody({
           aria-label={t.panel.whichList}
           className="glass-field relative mt-3 flex gap-1 rounded-full p-0.5"
         >
-          {/* The white pill slides between the two tabs instead of snapping. */}
+          {/* The white pill slides between the two tabs instead of snapping.
+              Kept short: switching lists is a frequent, exploratory tap, so it
+              should feel like a shift of attention, not a performance. */}
           <span
             aria-hidden="true"
-            className="glass-selected pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-4px)] rounded-full transition-transform duration-[420ms] ease-[cubic-bezier(0.34,1.16,0.3,1)]"
+            className="glass-selected pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-4px)] rounded-full transition-transform duration-[260ms] ease-[cubic-bezier(0.34,1.16,0.3,1)]"
             style={{ transform: isTravels ? 'translateX(calc(100% + 4px))' : 'translateX(0)' }}
           />
           <button
@@ -216,7 +226,7 @@ export function PanelBody({
         {/* Chips wrap instead of scrolling sideways: at a narrow panel width a
             hidden-overflow row cut the last chip in half with nothing to hint
             that it scrolled. */}
-        <div key={`filters-${tab}`} className="animate-rise mt-2.5 flex flex-wrap gap-1.5">
+        <div key={`filters-${tab}`} className="wipe-up wipe-quick mt-2.5 flex flex-wrap gap-1.5">
           {options.map((option) => {
             const active = filter === option.value
             return (
@@ -264,7 +274,7 @@ export function PanelBody({
             ))}
           </ul>
         ) : visible.length === 0 ? (
-          <div key={`empty-${tab}-${filter}`} className="swap-in">
+          <div key={`empty-${tab}-${filter}`} className="wipe-scale wipe-quick">
             <EmptyState
               tab={tab}
               filtered={filter !== 'all'}
@@ -274,7 +284,7 @@ export function PanelBody({
             />
           </div>
         ) : (
-          <div key={`${tab}-${filter}`} className="swap-in">
+          <div key={`${tab}-${filter}`} className="wipe-up wipe-quick">
             <p className="mb-2 text-[10px] font-bold tracking-[0.14em] text-[color:var(--ink-muted)] uppercase">
               {t.panel.count(visible.length)}
               {filter !== 'all' && ` \u00b7 ${label(filter)}`}
@@ -303,9 +313,9 @@ export function PanelBody({
                 type="button"
                 onClick={() => setAdding(false)}
                 aria-label={t.panel.discard}
-                className="grid size-11 place-items-center rounded-full text-[color:var(--ink-muted)] hover:bg-white/10"
+                className="press grid size-11 place-items-center rounded-full border border-white/22 bg-white/8 text-[color:var(--ink-muted)] transition-colors duration-150 hover:bg-white/18 hover:text-[color:var(--ink-strong)]"
               >
-                <X className="size-3.5" aria-hidden="true" />
+                <X className="size-4" strokeWidth={2.4} aria-hidden="true" />
               </button>
             </div>
             <AddForm tab={tab} onSubmit={handleAdd} onCancel={() => setAdding(false)} />
@@ -318,9 +328,13 @@ export function PanelBody({
         {saved && (
           <p
             role="status"
-            className="animate-rise mb-2.5 flex items-center gap-1.5 rounded-xl border border-[rgba(211,222,196,0.45)] bg-[rgba(211,222,196,0.16)] px-3 py-2 text-[11px] leading-none font-semibold text-[color:var(--ink-strong)]"
+            className="wipe-up wipe-quick mb-2.5 flex items-center gap-2 rounded-xl border border-[rgba(211,222,196,0.45)] bg-[rgba(211,222,196,0.16)] px-3 py-2 text-[11px] leading-none font-semibold text-[color:var(--ink-strong)]"
           >
-            <Check className="size-3.5 shrink-0" strokeWidth={3} aria-hidden="true" />
+            {/* The badge pulses once and the tick draws itself in, so the row
+                arrives as a small event rather than a swap of text. */}
+            <span className="confirm-pop grid size-4 shrink-0 place-items-center rounded-full bg-[rgba(211,222,196,0.9)] text-[#2f3b2a]">
+              <TickCheck size={11} />
+            </span>
             {saved}
           </p>
         )}
@@ -336,20 +350,25 @@ export function PanelBody({
               type="button"
               onClick={() => setAdding((v) => !v)}
               aria-expanded={adding}
-              className="press flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[color:var(--ink)] text-[12px] font-bold tracking-[0.1em] text-[#3d202c] uppercase transition-opacity duration-150 hover:opacity-90"
+              className="press flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-[color:var(--ink)] px-3 text-[12px] font-bold tracking-[0.1em] text-[#3d202c] uppercase transition-colors duration-150 hover:opacity-90"
             >
-              {adding ? (
-                <X className="size-4" strokeWidth={2.6} aria-hidden="true" />
-              ) : (
-                <Plus className="size-4" strokeWidth={2.6} aria-hidden="true" />
-              )}
-              {adding
-                ? tab === 'travels'
-                  ? t.panel.cancelNewDestination
-                  : t.panel.cancelNewGift
-                : tab === 'travels'
-                  ? t.panel.addDestination
-                  : t.panel.addGift}
+              {/* The two glyphs coexist in one box and crossfade, so the button
+                  never blinks between pictures. */}
+              <IconSwap
+                on={adding}
+                className="size-4 shrink-0"
+                from={<Plus className="size-4" strokeWidth={2.6} aria-hidden="true" />}
+                to={<X className="size-4" strokeWidth={2.6} aria-hidden="true" />}
+              />
+              <span className="truncate">
+                {adding
+                  ? tab === 'travels'
+                    ? t.panel.cancelNewDestination
+                    : t.panel.cancelNewGift
+                  : tab === 'travels'
+                    ? t.panel.addDestination
+                    : t.panel.addGift}
+              </span>
             </button>
           ) : (
             <p className="flex h-12 flex-1 items-center justify-center rounded-full border border-white/16 px-4 text-center text-[10px] font-bold tracking-[0.1em] text-[color:var(--ink-muted)] uppercase">

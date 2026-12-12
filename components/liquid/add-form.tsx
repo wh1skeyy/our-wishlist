@@ -60,7 +60,7 @@ export function AddForm({ tab, onSubmit, onCancel }: AddFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="animate-rise mt-3 space-y-3">
+    <form onSubmit={handleSubmit} className="wipe-up wipe-quick mt-3 space-y-3">
       <Field label={isTravel ? t.form.whereTo : t.form.whatLove}>
         <input
           autoFocus
@@ -163,14 +163,18 @@ export function AddForm({ tab, onSubmit, onCancel }: AddFormProps) {
         <button
           type="submit"
           disabled={saving || !form.item_name.trim()}
-          className="h-11 flex-1 rounded-full bg-[color:var(--ink)] px-5 text-[12px] font-bold tracking-[0.08em] text-[#3d202c] uppercase transition-opacity duration-150 hover:opacity-90 disabled:opacity-40"
+          className="press h-11 flex-1 rounded-full bg-[color:var(--ink)] px-5 text-[12px] font-bold tracking-[0.08em] text-[#3d202c] uppercase transition-opacity duration-150 hover:opacity-90 disabled:opacity-40"
         >
-          {saving ? t.form.saving : t.form.submit}
+          {/* Keyed so the label re-enters through a mask wipe rather than
+              blinking from one word to another. */}
+          <span key={saving ? 'saving' : 'idle'} className="wipe-up inline-block">
+            {saving ? t.form.saving : t.form.submit}
+          </span>
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="h-11 rounded-full border border-white/25 px-5 text-[12px] font-bold tracking-[0.08em] text-[color:var(--ink-muted)] uppercase transition-colors duration-150 hover:bg-white/10 hover:text-[color:var(--ink)]"
+          className="press h-11 rounded-full border border-white/25 px-5 text-[12px] font-bold tracking-[0.08em] text-[color:var(--ink-muted)] uppercase transition-colors duration-150 hover:bg-white/10 hover:text-[color:var(--ink)]"
         >
           {t.form.cancel}
         </button>
